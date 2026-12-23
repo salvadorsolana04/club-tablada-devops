@@ -3,8 +3,8 @@ import { VENTANA_BORRADO_MS, enviarComunicado, sePuedeBorrar, tiempoParaBorrar }
 
 const HORA = 60 * 60 * 1000
 const PUBLICADO = new Date('2026-09-26T10:00:00Z').getTime()
-const EMISOR = { username: 'entrenador_rugby' }
-const OTRO_USUARIO = { username: 'entrenador_hockey' }
+const EMISOR = { id: 1 }
+const OTRO_USUARIO = { id: 2 }
 
 const mensajeDe = (emisor) => ({ emisor, fecha: new Date(PUBLICADO).toISOString() })
 
@@ -60,6 +60,16 @@ describe('enviarComunicado', () => {
     expect(datos.get('titulo')).toBe('Entrenamiento')
     expect(datos.get('mensaje')).toBe('Mañana 18:30')
     expect(datos.has('foto')).toBe(false)
+    expect(datos.has('division_id')).toBe(false) // sin división elegida, decide la api
+  })
+
+  it('manda la división elegida', async () => {
+    const cliente = { post: vi.fn().mockResolvedValue({ status: 201 }) }
+
+    await enviarComunicado({ titulo: 'Aviso', mensaje: 'Texto', foto: null, divisionId: 14 }, cliente)
+
+    const [, datos] = cliente.post.mock.calls[0]
+    expect(datos.get('division_id')).toBe('14')
   })
 
   it('adjunta la foto cuando hay una', async () => {

@@ -281,7 +281,7 @@ jobs:
           E2E_BASE_URL: https://club-tablada-front-qa.onrender.com   # el FRONT de QA
           E2E_PASSWORD_ENTRENADOR: ${{ secrets.E2E_PASSWORD_ENTRENADOR }}
           E2E_PASSWORD_JUGADOR: ${{ secrets.E2E_PASSWORD_JUGADOR }}
-        run: npx playwright test e2e/division.spec.js   # SU archivo: sin esto correría también la integración
+        run: npx playwright test e2e/division.spec.js e2e/fixture.spec.js e2e/ingreso.spec.js e2e/entrenamiento.spec.js e2e/juego.spec.js e2e/citacion.spec.js   # SUS archivos: sin esto correría también la integración
         working-directory: ./frontend
 
       - name: Resumen de la e2e

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../api/axios'
+import { apagarAvisos, sincronizarAvisos } from '../lib/avisos'
+import { guardarTokens, olvidarTokens } from '../lib/sesion'
 
 const AuthContext = createContext(null)
 
@@ -11,6 +13,7 @@ export function AuthProvider({ children }) {
     try {
       const { data } = await api.get('/perfil/')
       setUsuario(data)
+      sincronizarAvisos(window, api).catch(() => {}) // si falla, se prueba la próxima vez que entre
     } catch {
       setUsuario(null)
     } finally {
@@ -28,19 +31,23 @@ export function AuthProvider({ children }) {
 
   const login = async (username, password) => {
     const { data } = await api.post('/auth/token/', { username, password })
-    localStorage.setItem('access_token', data.access)
-    localStorage.setItem('refresh_token', data.refresh)
+    await entrar(data)
+  }
+
+  // Con los tokens ya en la mano: los da el login, o elegir la contraseña con el link personal.
+  const entrar = async (data) => {
+    guardarTokens(localStorage, data)
     await cargarPerfil()
   }
 
   const logout = () => {
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('refresh_token')
+    olvidarTokens(localStorage)
     setUsuario(null)
+    apagarAvisos(window).catch(() => {}) // que los suyos no le lleguen a quien use este celular
   }
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, logout }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, entrar, logout }}>
       {children}
     </AuthContext.Provider>
   )

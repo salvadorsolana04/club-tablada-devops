@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 // e2e: un navegador de verdad usando el front desplegado (E2E_BASE_URL), que le habla a su
 // api y a su base. Nada mockeado: si el navegador no le pega a la api, no es end-to-end.
-// Los usuarios de prueba viven en una división propia (rugby · E2E): lo que crean estas
+// Los usuarios de prueba viven en una división propia (Rugby · E2E): lo que crean estas
 // pruebas no le aparece a ningún jugador real.
 const ENTRENADOR = process.env.E2E_USER_ENTRENADOR || 'e2e-entrenador'
 const PASS_ENTRENADOR = process.env.E2E_PASSWORD_ENTRENADOR
@@ -39,7 +39,7 @@ async function entrarAMiDivision(page, usuario, password) {
   await page.getByLabel('Contraseña').fill(password)
   await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
   await page.getByRole('link', { name: 'Mi División' }).click()
-  await expect(page.getByText('rugby · E2E')).toBeVisible()
+  await expect(page.getByText('Rugby · E2E', { exact: true })).toBeVisible()
 }
 
 test('el entrenador publica un comunicado, lo ve en su división, lo borra y ya no está', async ({
@@ -49,6 +49,7 @@ test('el entrenador publica un comunicado, lo ve en su división, lo borra y ya 
   creados.add(titulo)
   await entrarAMiDivision(page, ENTRENADOR, PASS_ENTRENADOR)
 
+  await page.getByRole('button', { name: 'Crear comunicado' }).click()
   await page.getByLabel('Título del comunicado').fill(titulo)
   await page.getByLabel('Mensaje del comunicado').fill('Comunicado de prueba de la suite e2e')
   await page.getByRole('button', { name: 'Enviar', exact: true }).click()
@@ -66,6 +67,7 @@ test('un título de más de 200 caracteres: el usuario ve el error y no se crea 
   creados.add(titulo)
   await entrarAMiDivision(page, ENTRENADOR, PASS_ENTRENADOR)
 
+  await page.getByRole('button', { name: 'Crear comunicado' }).click()
   await page.getByLabel('Título del comunicado').fill(titulo)
   await page.getByLabel('Mensaje del comunicado').fill('Este comunicado no debería publicarse')
   const respuesta = page.waitForResponse(
@@ -74,7 +76,7 @@ test('un título de más de 200 caracteres: el usuario ve el error y no se crea 
   await page.getByRole('button', { name: 'Enviar', exact: true }).click()
   expect((await respuesta).status()).toBe(400) // lo rechazó la api de verdad, no el navegador
 
-  await expect(page.getByRole('alert')).toHaveText('No se pudo enviar el comunicado.') // el usuario lo ve
+  await expect(page.getByRole('alert')).toContainText('200 caracteres') // el usuario ve qué corregir
 
   const auth = await tokenDe(request, ENTRENADOR, PASS_ENTRENADOR)
   const lista = await (await request.get(MENSAJES, { headers: auth })).json()

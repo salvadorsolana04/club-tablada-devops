@@ -14,9 +14,9 @@ export default function ProtectedRoute() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 pb-[72px] lg:pb-0">
       <Navbar />
-      <main className="mx-auto w-full max-w-[820px] flex-1 px-6 pb-16 pt-9">
+      <main className="mx-auto w-full max-w-[820px] flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-9">
         <Outlet />
       </main>
       <footer className="border-t border-slate-200 px-6 py-4 text-center text-[11.5px] text-slate-400">
