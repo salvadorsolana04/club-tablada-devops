@@ -10,10 +10,8 @@ class EsAdminOSoloLectura(BasePermission):
         return bool(request.user and request.user.rol == 'admin')
 
 
-class EsEntrenadorOSoloLectura(BasePermission):
-    """Cualquier usuario autenticado puede leer; solo el rol entrenador puede escribir."""
+class EsAdmin(BasePermission):
+    """Solo el rol admin, también para leer: para pantallas con datos personales."""
 
     def has_permission(self, request, view):
-        if request.method in SAFE_METHODS:
-            return True
-        return bool(request.user and request.user.rol == 'entrenador')
+        return bool(request.user and request.user.is_authenticated and request.user.rol == 'admin')

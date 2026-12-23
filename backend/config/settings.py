@@ -29,6 +29,9 @@ if SENTRY_DSN:
         dsn=SENTRY_DSN,
         environment=env('SENTRY_ENVIRONMENT', default='produccion'),
         release=env('GIT_COMMIT', default='local'),
+        # Sin los valores de las variables: en un error al cargar un plantel viajarían a Sentry
+        # nombres y DNI, muchos de menores.
+        include_local_variables=False,
         traces_sample_rate=1.0,  # medir todos los pedidos: con el tráfico de la cursada sobra cuota
     )
 
@@ -138,7 +141,12 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    # Al cambiar la contraseña se cierran las sesiones abiertas con la anterior.
+    'CHECK_REVOKE_TOKEN': True,
 }
+
+# Cuánto dura el link personal para elegir la contraseña (core/ingreso.py).
+PASSWORD_RESET_TIMEOUT = int(timedelta(days=7).total_seconds())
 
 
 # CORS (frontend runs on a different port during development)

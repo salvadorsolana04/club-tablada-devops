@@ -12,7 +12,12 @@ from unittest.mock import Mock
 import pytest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from .reglas import LIMITE_MENSAJES_DIARIOS, validar_borrado, validar_limite_diario
+from .reglas import (
+    LIMITE_MENSAJES_DIARIOS,
+    division_para_publicar,
+    validar_borrado,
+    validar_limite_diario,
+)
 
 PUBLICADO = datetime(2026, 9, 26, 10, 0, tzinfo=timezone.utc)
 EMISOR = SimpleNamespace(id=1)
@@ -71,3 +76,29 @@ def test_limite_diario_permite_por_debajo_del_maximo_y_consulta_por_ese_usuario(
 
     # Assert: la regla le preguntó al contador por ESTE usuario, una sola vez
     contar_mensajes_hoy.assert_called_once_with(EMISOR)
+
+
+# ---- En qué división se publica (reglas.division_para_publicar) ----
+
+
+def test_quien_no_es_cuerpo_tecnico_de_ninguna_division_no_puede_publicar():
+    with pytest.raises(PermissionDenied):
+        division_para_publicar(set(), None)
+
+
+def test_cuerpo_tecnico_de_una_sola_division_publica_ahi_sin_elegir():
+    assert division_para_publicar({7}, None) == 7
+
+
+def test_cuerpo_tecnico_de_varias_divisiones_tiene_que_elegir():
+    with pytest.raises(ValidationError):
+        division_para_publicar({7, 9}, None)
+
+
+def test_publica_en_la_division_que_eligio_si_es_cuerpo_tecnico_de_ella():
+    assert division_para_publicar({7, 9}, 9) == 9
+
+
+def test_no_puede_publicar_en_una_division_que_no_integra_como_cuerpo_tecnico():
+    with pytest.raises(PermissionDenied):
+        division_para_publicar({7}, 9)
