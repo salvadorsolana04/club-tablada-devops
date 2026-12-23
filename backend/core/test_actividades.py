@@ -170,9 +170,9 @@ def test_el_admin_carga_y_borra_en_cualquiera(m16):
     assert admin.delete(reverse('actividad_detail', args=[id])).status_code == 204
 
 
-def test_hay_que_decir_de_que_division(entrenador):
-    assert entrenador.get(reverse('actividades')).status_code == 400
-    assert APIClient().get(reverse('actividades')).status_code == 401
+def test_una_division_mal_escrita_es_un_error(entrenador):
+    assert entrenador.get(reverse('actividades'), {'division': 'x'}).status_code == 400
+    assert APIClient().get(reverse('actividades'), {'division': 'x'}).status_code == 401
 
 
 # ---- Quién va ----
@@ -259,3 +259,38 @@ def test_las_consultas_no_crecen_con_la_gente(entrenador, m16, django_assert_max
         entrenador.get(reverse('actividades'), {'division': m16.id})
     with django_assert_max_num_queries(3):
         assert len(lista(entrenador, ids[0]).data) == 8
+
+
+# ---- La pantalla «Hoy» ----
+
+
+def test_sin_division_trae_solo_las_suyas_y_hasta_el_limite(entrenador, m16, m17):
+    for division, dias in ((m16, 3), (m17, 1), (m16, 2), (m16, 1)):
+        Actividad.objects.create(division=division, fecha=en_dias(dias), hora_cancha=time(20))
+    lista = cliente('tomas', m16).get(reverse('actividades'), {'limite': 2}).data
+    assert [(a['division_id'], a['fecha']) for a in lista] == [
+        (m16.id, en_dias(1)), (m16.id, en_dias(2)),
+    ]
+
+
+def test_el_entrenador_confirma_o_suspende_el_mismo_dia(entrenador, m16):
+    actividad = Actividad.objects.create(division=m16, fecha=en_dias(0), hora_cancha=time(20))
+    url = reverse('confirmar', args=[actividad.id])
+    assert cliente('tomas', m16).put(url, {'se_hace': True}).status_code == 403
+    assert entrenador.put(url, {'se_hace': True}).data['confirmada'] is not None
+    suspendida = entrenador.put(url, {'se_hace': False}).data
+    assert (suspendida['suspendida'], suspendida['confirmada']) == (True, None)
+    # Se arrepiente: con el mismo botón vuelve a estar en pie.
+    assert entrenador.put(url, {'se_hace': True}).data['suspendida'] is False
+
+
+def test_antes_no_se_confirma_y_si_cambia_la_hora_deja_de_estar_confirmada(entrenador, m16):
+    actividad = Actividad.objects.create(
+        division=m16, fecha=en_dias(1), hora=time(20), hora_cancha=time(20)
+    )
+    url = reverse('confirmar', args=[actividad.id])
+    assert entrenador.put(url, {'se_hace': True}).status_code == 400
+    Actividad.objects.update(fecha=en_dias(0), confirmada=timezone.now())
+    detalle = reverse('actividad_detail', args=[actividad.id])
+    assert entrenador.patch(detalle, {'notas': 'x'}, format='json').data['confirmada'] is not None
+    assert entrenador.patch(detalle, {'hora_cancha': '21:00'}, format='json').data['confirmada'] is None

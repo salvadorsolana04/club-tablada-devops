@@ -318,8 +318,9 @@ class ActividadSerializer(ConReglasDelModeloSerializer):
         fields = (
             'id', 'division_id', 'tipo', 'titulo', 'fecha', 'hora', 'lugar', 'notas', 'link',
             'suspendida', 'hora_gimnasio', 'hora_cancha', 'plan_gimnasio', 'plan_cancha', 'hay_hielo',
-            'van', 'no_van', 'mi_respuesta',
+            'van', 'no_van', 'mi_respuesta', 'confirmada',
         )
+        read_only_fields = ('confirmada',)
 
 
 class PartidoResumenSerializer(serializers.ModelSerializer):
@@ -367,7 +368,13 @@ class JugadorQueRespondeSerializer(PersonaSerializer):
         fields = PersonaSerializer.Meta.fields + ('va',)
 
 
+class ConfirmacionSerializer(serializers.Serializer):
+    se_hace = serializers.BooleanField()
+
+
 class FiltroActividadesSerializer(FiltroDivisionSerializer):
+    division = serializers.IntegerField(required=False)
+    limite = serializers.IntegerField(required=False, min_value=1)
     anteriores = serializers.BooleanField(default=False)
 
 

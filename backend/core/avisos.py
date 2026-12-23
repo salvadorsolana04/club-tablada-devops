@@ -90,6 +90,8 @@ def texto_del_cambio(antes, ahora, hoy):
         return f'Al final se hace: {_cuando(ahora)}.'
     if _cuando(antes) != _cuando(ahora):
         return f'Cambió. Ahora es el {_cuando(ahora)}.'
+    if getattr(ahora, 'confirmada', None) and not antes.confirmada:
+        return f'Confirmado, se hace: {_cuando(ahora)}.'
     return None
 
 

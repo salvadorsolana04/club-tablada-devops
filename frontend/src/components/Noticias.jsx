@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Calendar, ImagePlus, Megaphone, Send, X } from 'lucide-react'
+import { BadgeCheck, Calendar, ImagePlus, Megaphone, Send, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
@@ -11,7 +11,8 @@ function formatFecha(iso) {
   })
 }
 
-export default function Feed() {
+// Las noticias de todo el club: las leen todos y las publica solo el admin.
+export default function Noticias() {
   const { usuario } = useAuth()
   const [noticias, setNoticias] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -70,15 +71,6 @@ export default function Feed() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="mb-1.5 text-[26px] font-extrabold text-slate-900">
-          Novedades del Club
-        </h1>
-        <p className="text-sm text-slate-500">
-          Comunicados oficiales, resultados y actividades de Club La Tablada.
-        </p>
-      </div>
-
       {usuario?.rol === 'admin' && (
         <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex items-center gap-2">
@@ -181,10 +173,7 @@ export default function Feed() {
                   className="mb-3.5 max-h-80 w-full rounded-[10px] border border-slate-200 object-cover"
                 />
               )}
-              <div className="flex items-center gap-1.5 text-[13px] font-bold text-sky-600">
-                {noticia.creado_por?.nombre}
-                <ArrowRight size={14} strokeWidth={2.4} />
-              </div>
+              <p className="text-[12.5px] font-semibold text-slate-600">{noticia.creado_por?.nombre}</p>
             </div>
           ))
         )}

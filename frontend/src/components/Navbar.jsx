@@ -1,10 +1,10 @@
-import { CalendarDays, Newspaper, LogOut, ShieldCheck, User, Users, Megaphone } from 'lucide-react'
+import { CalendarDays, House, LogOut, ShieldCheck, User, Users, Megaphone } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import logo from '../assets/logo-tablada.png'
 
 const TABS = [
-  { to: '/', label: 'Feed de Noticias', corto: 'Noticias', icon: Newspaper },
+  { to: '/', label: 'Hoy', icon: House },
   { to: '/fixture', label: 'Fixture', icon: CalendarDays },
   { to: '/division', label: 'Mi División', icon: User },
   { to: '/planteles', label: 'Planteles', icon: Users, soloAdmin: true },
@@ -58,14 +58,7 @@ export default function Navbar() {
               }
             >
               <tab.icon strokeWidth={2.2} className="h-[19px] w-[19px] flex-none lg:h-[15px] lg:w-[15px]" />
-              {tab.corto ? (
-                <>
-                  <span className="lg:hidden">{tab.corto}</span>
-                  <span className="hidden lg:inline">{tab.label}</span>
-                </>
-              ) : (
-                <span>{tab.label}</span>
-              )}
+              <span>{tab.label}</span>
             </NavLink>
           ))}
         </div>

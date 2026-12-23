@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  confirmadoA,
   avisar,
   conHorarios,
   cuandoEs,
@@ -169,4 +170,10 @@ describe('quién va', () => {
     expect(await avisar(9, false, cliente)).toEqual({ van: 1 })
     expect(cliente.put).toHaveBeenCalledWith('/actividades/9/asistencia/', { va: false })
   })
+})
+
+it('dice a qué hora se confirmó', () => {
+  const confirmada = new Date(2027, 2, 10, 17, 5).toISOString()
+  expect(confirmadoA({ confirmada })).toBe('Se hace, confirmado a las 17:05')
+  expect(confirmadoA({ confirmada: null })).toBe('')
 })

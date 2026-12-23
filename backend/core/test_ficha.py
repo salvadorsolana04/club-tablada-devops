@@ -250,3 +250,14 @@ def test_si_la_planilla_trae_otra_fecha_la_vista_previa_lo_avisa(gente, m16):
     importar(admin, m16, excel((*fila, '14/03/2010'), columnas=COLUMNAS), True)
     previa = importar(admin, m16, excel((*fila, '15/03/2010'), columnas=COLUMNAS)).data['filas'][0]
     assert (previa['accion'], previa['nacimiento_cargado']) == ('sin_cambios', date(2010, 3, 14))
+
+
+def test_en_el_panel_tampoco_entra_un_ano_imposible():
+    persona = Usuario(username='40999888', nacimiento=date(1910, 3, 4))
+    with pytest.raises(ValidationError, match='año de nacimiento'):
+        persona.clean()
+
+
+def test_a_quien_no_tiene_nombre_cargado_no_se_le_ve_el_dni(db):
+    assert Usuario(username='40999888').nombre == 'Sin nombre'
+    assert Usuario(username='profe').nombre == 'profe'

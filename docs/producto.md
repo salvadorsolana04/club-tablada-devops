@@ -24,6 +24,10 @@ Las decisiones que tomó el usuario están en `CLAUDE.md`.
 | 23/12/2026 | Avisan: actividades, cambios de fecha, hora o lugar, suspensiones, comunicados y material de juego. No avisan: editar un plan, cargar un resultado ni subir el fixture entero | Si avisa todo, la gente los apaga |
 | 23/12/2026 | Al salir de la app o cambiar la contraseña, los avisos se apagan en ese celular | Que no le lleguen a otra persona |
 | 23/12/2026 | La sesión se renueva sola y se corta a los 30 días sin usar la app (antes, a la hora) | Con entrar todos los días a mano, no la usa nadie |
+| 23/12/2026 | La pantalla de inicio es «Hoy», con lo de las divisiones de cada uno; las noticias van abajo | Lo primero que uno quiere saber es si hoy hay y a qué hora |
+| 23/12/2026 | «Se hace / Se suspendió» se puede tocar solo el mismo día, y suspender pide confirmarlo | Antes todavía puede llover, y un toque sin querer le avisa a toda la división |
+| 23/12/2026 | El panel de Django no se mide en Sentry (sus errores sí se informan) | Cada pantalla mandaba el nombre o el DNI de quien mostraba |
+| 23/12/2026 | A quien no tiene nombre cargado los demás lo ven como «Sin nombre» | Se veía su usuario, que es el DNI |
 
 ## Espera una respuesta del usuario o del club
 
@@ -32,19 +36,17 @@ Las decisiones que tomó el usuario están en `CLAUDE.md`.
 - Los DNI reales de los planteles.
 - Antes de desplegar, mirar en PROD qué texto tienen `deporte` y `division` en los usuarios y los
   comunicados: la migración 0004 une «m15» con M15, pero no adivina un hockey que diga solo «Primera».
-- Si en Sentry ya quedaron guardados logins de PROD con el DNI, borrarlos.
+- Si en Sentry ya quedaron guardados logins o visitas al panel de PROD con el DNI, borrarlos.
 
 ## Ideas que siguen
 
 En este orden. Si algo de la lista se hace, pasa a la tabla de decisiones.
 
-1. **Hoy**: la pantalla de inicio. Una tarjeta con lo próximo (entrenamiento o partido) y el «Voy / No
-   voy», si está confirmado o suspendido, y abajo el próximo partido y las noticias.
-2. **Repetir la semana**: copiar los entrenamientos de la semana anterior, con vista previa.
-3. **Citación del partido**: el cuerpo técnico elige del plantel a los citados y pone hora y lugar; el
+1. **Repetir la semana**: copiar los entrenamientos de la semana anterior, con vista previa.
+2. **Citación del partido**: el cuerpo técnico elige del plantel a los citados y pone hora y lugar; el
    jugador ve «Estás citado» y confirma. Sin lista de los no citados.
-4. **Cómo llego**: mapa de la cancha y botón para compartir el partido.
-5. **En tu calendario**: suscribirse a los partidos y entrenamientos desde el calendario del celular.
-6. **El año del club**: un resumen de la temporada para imprimir.
+3. **Cómo llego**: mapa de la cancha y botón para compartir el partido.
+4. **En tu calendario**: suscribirse a los partidos y entrenamientos desde el calendario del celular.
+5. **El año del club**: un resumen de la temporada para imprimir.
 
 Descartado: premios o rachas de asistencia, porque exponen al que no puede ir.

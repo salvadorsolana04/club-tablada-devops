@@ -32,12 +32,14 @@ from .reglas import (
     puede_dar_link,
     validar_borrado,
     validar_a_cargo,
+    validar_confirmacion,
     validar_limite_diario,
     validar_respuesta,
     validar_ver_division,
 )
 from .serializers import (
     ActividadSerializer,
+    ConfirmacionSerializer,
     DivisionParaCargarSerializer,
     EditarFichaSerializer,
     ElegirPasswordSerializer,
@@ -148,6 +150,8 @@ def division_pedida(request, serializer=FiltroDivisionSerializer):
     """Lee ?division=<id> y frena si quien pide no es de esa división. Devuelve los filtros."""
     filtro = serializer(data=request.query_params)
     filtro.is_valid(raise_exception=True)
+    if 'division' not in filtro.validated_data:  # solo donde es opcional: todas las suyas
+        return filtro.validated_data
     mis_divisiones = request.user.integraciones.values_list('division_id', flat=True)
     validar_ver_division(
         request.user.rol == Usuario.Rol.ADMIN, mis_divisiones, filtro.validated_data['division']
@@ -232,6 +236,7 @@ def actividades_para(usuario):
 
 class ActividadListCreateView(generics.ListCreateAPIView):
     """Los entrenamientos y eventos de una división (?division=<id>), para los que la integran.
+    Sin ?division, los de todas las divisiones de quien mira.
 
     De hoy en adelante, el más cercano primero; con ?anteriores=true, los últimos que pasaron.
     """
@@ -242,11 +247,15 @@ class ActividadListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         filtro = division_pedida(self.request, FiltroActividadesSerializer)
-        actividades = actividades_para(self.request.user).filter(division=filtro['division'])
+        actividades = actividades_para(self.request.user)
+        if 'division' in filtro:
+            actividades = actividades.filter(division=filtro['division'])
+        else:
+            actividades = actividades.filter(division__integrantes__usuario=self.request.user)
         hoy = timezone.localdate()
         if filtro['anteriores']:
             return actividades.filter(fecha__lt=hoy).reverse()[: self.ANTERIORES]
-        return actividades.filter(fecha__gte=hoy)
+        return actividades.filter(fecha__gte=hoy)[: filtro.get('limite')]
 
     def perform_create(self, serializer):
         validar_carga(self.request.user, serializer.validated_data['division'])
@@ -264,13 +273,35 @@ class ActividadDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, ge
     def perform_update(self, serializer):
         antes = copy(serializer.instance)
         super().perform_update(serializer)
-        avisos.avisar_actividad(
-            self.request.user, serializer.instance, antes, timezone.localdate()
-        )
+        actividad = serializer.instance
+        if actividad.confirmada and (actividad.suspendida or actividad.horario != antes.horario):
+            actividad.confirmada = None  # lo confirmado era otra cosa
+            actividad.save(update_fields=['confirmada'])
+        avisos.avisar_actividad(self.request.user, actividad, antes, timezone.localdate())
         if serializer.instance.fecha != antes.fecha:
             # «Voy el martes» no es «voy el jueves»: con otro día, hay que volver a preguntar.
             serializer.instance.asistencias.all().delete()
             serializer.instance = self.get_object()
+
+
+class ConfirmarView(APIView):
+    """El mismo día, con un toque: se hace, o se suspendió. Le avisa a la división."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, pk):
+        actividad = get_object_or_404(actividades_para(request.user), pk=pk)
+        validar_carga(request.user, actividad.division)
+        validar_confirmacion(actividad, timezone.localdate())
+        pedido = ConfirmacionSerializer(data=request.data)
+        pedido.is_valid(raise_exception=True)
+        se_hace = pedido.validated_data['se_hace']
+        antes = copy(actividad)
+        actividad.suspendida = not se_hace
+        actividad.confirmada = timezone.now() if se_hace else None
+        actividad.save(update_fields=['suspendida', 'confirmada'])
+        avisos.avisar_actividad(request.user, actividad, antes, timezone.localdate())
+        return Response(ActividadSerializer(actividad).data)
 
 
 class AsistenciaView(APIView):

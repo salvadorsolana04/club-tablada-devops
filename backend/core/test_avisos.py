@@ -2,7 +2,7 @@
 
 import base64
 import json
-from datetime import date, time
+from datetime import date, datetime, time
 from types import SimpleNamespace
 
 import http_ece
@@ -79,6 +79,7 @@ def partido(**cambios):
     (entreno(suspendida=True), entreno(), 'Al final se hace: martes 16/3, gimnasio 19:30, cancha 20:30.'),
     (entreno(), entreno(fecha=date(2027, 3, 17)), 'Cambió. Ahora es el miércoles 17/3, gimnasio 19:30, cancha 20:30.'),
     (entreno(), entreno(hay_hielo=True, notas='Traer botines'), None),
+    (entreno(), entreno(confirmada=datetime(2027, 3, 16, 17, 40)), 'Confirmado, se hace: martes 16/3, gimnasio 19:30, cancha 20:30.'),
     (partido(), partido(hora=time(11), lugar='Tala RC'), 'Cambió. Ahora es el sábado 13/3, 11:00, Tala RC.'),
     (partido(), partido(estado='suspendido'), 'Se suspendió. Era el sábado 13/3.'),
     (partido(), partido(estado='jugado', puntos_propios=1, puntos_rival=0, lugar='Tala RC'), None),

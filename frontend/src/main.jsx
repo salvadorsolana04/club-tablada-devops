@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
-import { guardarCodigo } from './lib/ingreso.js'
+import { esIngreso, guardarCodigo } from './lib/ingreso.js'
 
 guardarCodigo(window.location, window.history, window.sessionStorage) // antes que Sentry
 
@@ -18,10 +18,11 @@ Sentry.init({
   environment: window.location.hostname,
   enabled:
     !['localhost', '127.0.0.1'].includes(window.location.hostname) &&
-    window.location.pathname !== '/ingresar',
+    !esIngreso(window.location.pathname),
   integrations: [
-    Sentry.browserTracingIntegration(),
-    // Sin los últimos clics: llevan el texto del botón, y ahí hay nombres de chicos.
+    // Sin los clics, ni los últimos ni el más lento: llevan el texto del botón, y ahí hay nombres
+    // de chicos.
+    Sentry.browserTracingIntegration({ enableInp: false }),
     Sentry.breadcrumbsIntegration({ dom: false }),
   ],
   tracesSampleRate: 1.0,

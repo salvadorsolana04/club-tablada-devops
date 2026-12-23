@@ -7,6 +7,7 @@ from django.utils import timezone
 from .entrenamientos import limpiar_plan
 from .juego import limpiar_numeros, limpiar_pizarra
 from .puestos import puestos_de
+from .reglas import nacimiento_posible
 
 
 class Usuario(AbstractUser):
@@ -51,7 +52,12 @@ class Usuario(AbstractUser):
     @property
     def nombre(self):
         """Cómo se muestra a los demás. El usuario suele ser el DNI: no va a la vista de otros."""
-        return self.get_full_name() or self.username
+        return self.get_full_name() or ('Sin nombre' if self.username.isdigit() else self.username)
+
+    def clean(self):
+        super().clean()
+        if self.nacimiento and not nacimiento_posible(self.nacimiento, timezone.localdate()):
+            raise ValidationError({'nacimiento': 'Revisá el año de nacimiento.'})
 
     def __str__(self):
         return self.username
@@ -282,6 +288,8 @@ class Actividad(models.Model):
     notas = models.TextField(max_length=2000, blank=True)
     link = models.URLField(blank=True)  # por ejemplo, al plan en TeamBuildr
     suspendida = models.BooleanField(default=False)
+    # Cuándo avisó el cuerpo técnico que se hace, el mismo día (por si llueve).
+    confirmada = models.DateTimeField(blank=True, null=True, editable=False)
 
     # Solo de los entrenamientos. La forma de los planes está en entrenamientos.py.
     hora_gimnasio = models.TimeField(blank=True, null=True)
@@ -312,6 +320,10 @@ class Actividad(models.Model):
             raise ValidationError({'hora_cancha': 'Poné la hora de gimnasio, la de cancha o las dos.'})
         self.hora = min(horas)
         limpiar(self, plan_gimnasio=limpiar_plan, plan_cancha=limpiar_plan)
+
+    @property
+    def horario(self):
+        return self.fecha, self.hora, self.hora_gimnasio, self.hora_cancha
 
     def __str__(self):
         return f'{self.titulo or self.get_tipo_display()} · {self.division} ({self.fecha})'

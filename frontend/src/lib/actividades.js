@@ -161,6 +161,15 @@ export function sePuedeAvisar(actividad, hoy) {
   return !actividad.suspendida && actividad.fecha >= hoy
 }
 
+// «Confirmado a las 17:40», solo para el mismo día.
+export function confirmadoA({ confirmada }) {
+  if (!confirmada) return ''
+  const hora = new Date(confirmada).toLocaleTimeString('es-AR', {
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  })
+  return `Se hace, confirmado a las ${hora}`
+}
+
 // «12 van · 3 no van»
 export function resumenAsistencia({ van, no_van: noVan }) {
   if (!van && !noVan) return 'Todavía no avisó nadie'

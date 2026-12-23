@@ -1,6 +1,8 @@
-import { ChevronDown, ExternalLink, MapPin, Pencil, Snowflake } from 'lucide-react'
+import { useState } from 'react'
+import { Check, ChevronDown, ExternalLink, MapPin, Pencil, Snowflake } from 'lucide-react'
 import {
   conHorarios,
+  confirmadoA,
   cuandoEs,
   horariosDe,
   resumenPlan,
@@ -8,6 +10,7 @@ import {
   tituloDe,
 } from '../lib/actividades'
 import AvisarSiVoy from './AvisarSiVoy'
+import ConfirmarQueSeHace from './ConfirmarQueSeHace'
 import ListaAsistencia from './ListaAsistencia'
 
 function Plan({ titulo, plan, hora, abierto }) {
@@ -45,13 +48,19 @@ function Plan({ titulo, plan, hora, abierto }) {
 
 // abierta: con los planes desplegados, para el próximo entrenamiento.
 // alEditar: solo para el cuerpo técnico, que además ve la lista de quién va.
-export default function ActividadCard({ actividad, hoy, abierta, alEditar }) {
+// division: de cuál es, cuando se ven varias juntas.
+export default function ActividadCard({ actividad: recibida, hoy, abierta, alEditar, division }) {
+  const [confirmacion, setConfirmacion] = useState(null)
+  // Lo que se tocó en esta tarjeta, hasta que la lista se vuelva a pedir.
+  const actividad = confirmacion?.sobre === recibida ? { ...recibida, ...confirmacion.queda } : recibida
   const titulo = tituloDe(actividad)
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12.5px] font-semibold text-slate-600">{cuandoEs(actividad.fecha, hoy)}</p>
+          <p className="text-[12.5px] font-semibold text-slate-600">
+            {[cuandoEs(actividad.fecha, hoy), division].filter(Boolean).join(' · ')}
+          </p>
           <h3 className="break-words text-[16px] font-extrabold text-slate-900">{titulo}</h3>
         </div>
         {actividad.suspendida ? (
@@ -88,6 +97,12 @@ export default function ActividadCard({ actividad, hoy, abierta, alEditar }) {
         ))}
       </dl>
 
+      {actividad.fecha === hoy && actividad.confirmada && (
+        <p className="mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold text-emerald-800">
+          <Check size={15} strokeWidth={2.8} />
+          {confirmadoA(actividad)}
+        </p>
+      )}
       {(actividad.lugar || actividad.hay_hielo) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-slate-700">
           {actividad.lugar && (
@@ -108,6 +123,14 @@ export default function ActividadCard({ actividad, hoy, abierta, alEditar }) {
         <p className="mt-3 whitespace-pre-line break-words text-[13.5px] leading-relaxed text-slate-700">
           {actividad.notas}
         </p>
+      )}
+      {alEditar && actividad.fecha === hoy && !actividad.confirmada && (
+        <ConfirmarQueSeHace
+          actividad={actividad}
+          alCambiar={({ suspendida, confirmada }) =>
+            setConfirmacion({ sobre: recibida, queda: { suspendida, confirmada } })
+          }
+        />
       )}
       {alEditar
         ? !actividad.suspendida && <ListaAsistencia actividad={actividad} />

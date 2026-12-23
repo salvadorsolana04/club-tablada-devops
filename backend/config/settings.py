@@ -25,6 +25,8 @@ DEBUG = env('DEBUG')
 # asociado a la imagen exacta que lo produjo.
 SENTRY_DSN = env('SENTRY_DSN', default='')
 if SENTRY_DSN:
+    from .sentry import que_medir, sin_datos
+
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         environment=env('SENTRY_ENVIRONMENT', default='produccion'),
@@ -35,7 +37,10 @@ if SENTRY_DSN:
         # Ni lo que manda cada pedido: el usuario del login (que es el DNI), el código del link
         # personal o el motivo de una lesión. Viaja en la traza aunque no haya ningún error.
         max_request_body_size='never',
-        traces_sample_rate=1.0,  # medir todos los pedidos: con el tráfico de la cursada sobra cuota
+        # Medir todos los pedidos (con el tráfico de la cursada sobra cuota) menos los del panel.
+        traces_sampler=que_medir,
+        before_send=sin_datos,
+        before_send_transaction=sin_datos,
     )
 
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['*'])

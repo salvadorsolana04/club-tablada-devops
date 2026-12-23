@@ -63,6 +63,12 @@ def validar_respuesta(es_jugador, actividad, hoy):
         raise ValidationError({'detail': 'Ya pasó: no se puede cambiar la respuesta.'})
 
 
+def validar_confirmacion(actividad, hoy):
+    """Decir que se hace vale el mismo día: antes, todavía puede llover."""
+    if actividad.fecha != hoy:
+        raise ValidationError({'detail': 'Se confirma el mismo día.'})
+
+
 def nacimiento_posible(nacimiento, hoy):
     """Un año mal tipeado (1910 por 2010) haría pasar a un chico por mayor de edad."""
     return hoy.year - 100 <= nacimiento.year <= hoy.year - 3

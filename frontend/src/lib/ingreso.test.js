@@ -31,9 +31,18 @@ describe('el código del link', () => {
     expect(codigoGuardado(storage)).toBeNull()
   })
 
+  it('con una barra de más al final también se saca de la dirección', () => {
+    const history = { replaceState: vi.fn() }
+    const storage = pestania()
+    guardarCodigo({ pathname: '/ingresar/', hash: '#7.abc' }, history, storage)
+    expect(codigoGuardado(storage)).toBe('7.abc')
+    expect(history.replaceState).toHaveBeenCalledWith(null, '', '/ingresar')
+  })
+
   it.each([
     ['otra página', { pathname: '/fixture', hash: '#7.abc' }],
     ['sin código', { pathname: '/ingresar', hash: '' }],
+    ['algo que empieza igual', { pathname: '/ingresar/otra', hash: '#7.abc' }],
     ['con el # solo', { pathname: '/ingresar', hash: '#' }],
   ])('no toca nada en %s', (_caso, location) => {
     const history = { replaceState: vi.fn() }
