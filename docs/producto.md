@@ -19,6 +19,11 @@ Las decisiones que tomó el usuario están en `CLAUDE.md`.
 | 23/12/2026 | A Sentry no viajan el cuerpo de los pedidos ni los clics, y en `/ingresar` está apagado | Llevaban DNI, códigos de ingreso y datos de salud de menores |
 | 23/12/2026 | El botón de WhatsApp manda el link personal por WhatsApp, así que Meta lo ve | Es como se lo iban a mandar igual. Sirve una vez y vence a los 7 días |
 | 23/12/2026 | Si la planilla del fixture trae un partido que ya estaba en otra fecha, avisa pero no lo mueve | Puede ser la revancha |
+| 23/12/2026 | Los avisos al celular usan Web Push, el estándar de los navegadores | Sin cuenta, sin costo y sin otra clave que configurar: la firma sale de la `SECRET_KEY` |
+| 23/12/2026 | Un aviso dice qué pasó y cuándo, nunca datos de una persona, y no le llega a quien publicó | Se lee con el celular bloqueado |
+| 23/12/2026 | Avisan: actividades, cambios de fecha, hora o lugar, suspensiones, comunicados y material de juego. No avisan: editar un plan, cargar un resultado ni subir el fixture entero | Si avisa todo, la gente los apaga |
+| 23/12/2026 | Al salir de la app o cambiar la contraseña, los avisos se apagan en ese celular | Que no le lleguen a otra persona |
+| 23/12/2026 | La sesión se renueva sola y se corta a los 30 días sin usar la app (antes, a la hora) | Con entrar todos los días a mano, no la usa nadie |
 
 ## Espera una respuesta del usuario o del club
 
@@ -35,12 +40,11 @@ En este orden. Si algo de la lista se hace, pasa a la tabla de decisiones.
 
 1. **Hoy**: la pantalla de inicio. Una tarjeta con lo próximo (entrenamiento o partido) y el «Voy / No
    voy», si está confirmado o suspendido, y abajo el próximo partido y las noticias.
-2. **Notificaciones al celular**: cuando se publica, cambia o suspende algo de la división.
-3. **Repetir la semana**: copiar los entrenamientos de la semana anterior, con vista previa.
-4. **Citación del partido**: el cuerpo técnico elige del plantel a los citados y pone hora y lugar; el
+2. **Repetir la semana**: copiar los entrenamientos de la semana anterior, con vista previa.
+3. **Citación del partido**: el cuerpo técnico elige del plantel a los citados y pone hora y lugar; el
    jugador ve «Estás citado» y confirma. Sin lista de los no citados.
-5. **Cómo llego**: mapa de la cancha y botón para compartir el partido.
-6. **En tu calendario**: suscribirse a los partidos y entrenamientos desde el calendario del celular.
-7. **El año del club**: un resumen de la temporada para imprimir.
+4. **Cómo llego**: mapa de la cancha y botón para compartir el partido.
+5. **En tu calendario**: suscribirse a los partidos y entrenamientos desde el calendario del celular.
+6. **El año del club**: un resumen de la temporada para imprimir.
 
 Descartado: premios o rachas de asistencia, porque exponen al que no puede ir.

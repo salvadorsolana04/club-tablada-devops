@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Juego from '../components/Juego'
 import Novedades from '../components/Novedades'
 import Plantel from '../components/Plantel'
@@ -15,10 +16,12 @@ import {
 export default function Division() {
   const { usuario } = useAuth()
   const divisiones = divisionesDe(usuario)
-  const [idElegido, setIdElegido] = useState(null)
+  // Un aviso del celular abre la división de la que habla, y en la parte que corresponde.
+  const [pedido] = useSearchParams()
+  const [idElegido, setIdElegido] = useState(Number(pedido.get('division')) || null)
   const actual = divisionElegida(divisiones, idElegido)
   const divisionId = actual?.division.id
-  const [vista, setVista] = useState('novedades')
+  const [vista, setVista] = useState(pedido.get('ver') === 'juego' ? 'juego' : 'novedades')
 
   if (!actual) {
     return (

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { sePuedeBorrar, tiempoParaBorrar } from '../lib/comunicados'
 import Actividades from './Actividades'
+import AvisosCelular from './AvisosCelular'
 import BotonesCrear from './BotonesCrear'
 import FormActividad from './FormActividad'
 import FormComunicado from './FormComunicado'
@@ -61,6 +62,9 @@ export default function Novedades({ divisionId, esStaff, usuario }) {
 
   return (
     <div>
+      <div className="mb-4 empty:hidden">
+        <AvisosCelular />
+      </div>
       {esStaff && !creando && (
         <BotonesCrear nombre="Publicar en la división" opciones={PUBLICAR} alElegir={setCreando} />
       )}

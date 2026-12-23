@@ -412,3 +412,21 @@ class MensajeDivision(models.Model):
 
     def __str__(self):
         return f'{self.titulo} ({self.division})'
+
+
+class Suscripcion(models.Model):
+    """Un celular o navegador donde alguien activó los avisos. Los datos los da el navegador:
+    adónde mandarlos y con qué clave cifrarlos (ver avisos.py)."""
+
+    POR_PERSONA = 10
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='suscripciones')
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=100)
+    auth = models.CharField(max_length=50)
+
+    class Meta:
+        verbose_name_plural = 'suscripciones'
+
+    def __str__(self):
+        return f'Avisos de {self.usuario}'

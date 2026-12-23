@@ -4,6 +4,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .ingreso import persona_es_admin
+from .avisos import direccion_valida
 from .models import (
     Actividad,
     Division,
@@ -366,3 +367,14 @@ class JugadorQueRespondeSerializer(PersonaSerializer):
 
 class FiltroActividadesSerializer(FiltroDivisionSerializer):
     anteriores = serializers.BooleanField(default=False)
+
+
+class SuscripcionSerializer(serializers.Serializer):
+    endpoint = serializers.CharField(max_length=1000)
+    p256dh = serializers.RegexField(r'^B[\w-]{86}=?$', max_length=100)  # un punto de la curva P-256
+    auth = serializers.RegexField(r'^[\w-]{22}={0,2}$', max_length=50)
+
+    def validate_endpoint(self, endpoint):
+        if not direccion_valida(endpoint):
+            raise serializers.ValidationError('Ese navegador no permite recibir avisos.')
+        return endpoint

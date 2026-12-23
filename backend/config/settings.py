@@ -143,10 +143,16 @@ REST_FRAMEWORK = {
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    # La sesión se renueva sola mientras se use la app: se corta a los 30 días sin entrar.
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
+    'ROTATE_REFRESH_TOKENS': True,
     # Al cambiar la contraseña se cierran las sesiones abiertas con la anterior.
     'CHECK_REVOKE_TOKEN': True,
 }
+
+# Quién manda los avisos (core/avisos.py): lo piden los servicios de entrega. En Render, la
+# dirección de la api la carga la plataforma sola.
+SITIO_URL = env('RENDER_EXTERNAL_URL', default='https://localhost')
 
 # Cuánto dura el link personal para elegir la contraseña (core/ingreso.py).
 PASSWORD_RESET_TIMEOUT = int(timedelta(days=7).total_seconds())

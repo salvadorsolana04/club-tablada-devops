@@ -61,3 +61,4 @@ def elegir_password(usuario, password):
         raise ValidationError({'password': error.messages}) from error
     usuario.set_password(password)
     usuario.save(update_fields=['password'])
+    usuario.suscripciones.all().delete()  # se cierran las sesiones, y con ellas los avisos

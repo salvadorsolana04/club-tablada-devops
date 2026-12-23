@@ -1,4 +1,5 @@
 import os
+from copy import copy
 
 from django.db.models import Count, Exists, OuterRef, Subquery
 from django.db.models.functions import Coalesce
@@ -6,13 +7,13 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.functional import cached_property
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import importacion_fixture, importacion_plantel, ingreso
+from . import avisos, importacion_fixture, importacion_plantel, ingreso
 from .models import (
     Actividad,
     Asistencia,
@@ -22,6 +23,7 @@ from .models import (
     MensajeDivision,
     Noticia,
     Partido,
+    Suscripcion,
     Usuario,
 )
 from .permissions import EsAdmin, EsAdminOSoloLectura
@@ -53,6 +55,7 @@ from .serializers import (
     PerfilSerializer,
     PersonaDelPlantelSerializer,
     RespuestaSerializer,
+    SuscripcionSerializer,
 )
 
 
@@ -119,7 +122,10 @@ class MensajeDivisionListCreateView(generics.ListCreateAPIView):
             divisiones_staff(usuario), pedida.id if pedida else None
         )
         validar_limite_diario(usuario, contar_mensajes_hoy)
-        serializer.save(emisor=usuario, division_id=division_id)
+        mensaje = serializer.save(emisor=usuario, division_id=division_id)
+        avisos.avisar(
+            usuario, mensaje.division, 'Comunicado', mensaje.titulo, f'comunicado-{mensaje.pk}'
+        )
 
 
 class MensajeDivisionDestroyView(generics.DestroyAPIView):
@@ -195,6 +201,13 @@ class PartidoDetailView(CambiaElCuerpoTecnicoMixin, generics.RetrieveUpdateDestr
     permission_classes = [permissions.IsAuthenticated]
     queryset = Partido.objects.select_related('division__deporte', 'division__nivel', 'equipo')
 
+    def perform_update(self, serializer):
+        antes = copy(serializer.instance)
+        super().perform_update(serializer)
+        avisos.avisar_partido(
+            self.request.user, serializer.instance, antes, timezone.localdate()
+        )
+
 
 def actividades_para(usuario):
     """Las actividades con lo que contestó quien mira, y cuántos van y cuántos no.
@@ -237,7 +250,8 @@ class ActividadListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         validar_carga(self.request.user, serializer.validated_data['division'])
-        serializer.save(creado_por=self.request.user)
+        actividad = serializer.save(creado_por=self.request.user)
+        avisos.avisar_actividad(self.request.user, actividad, None, timezone.localdate())
 
 
 class ActividadDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, generics.DestroyAPIView):
@@ -248,9 +262,12 @@ class ActividadDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, ge
         return actividades_para(self.request.user)
 
     def perform_update(self, serializer):
-        fecha = serializer.instance.fecha
+        antes = copy(serializer.instance)
         super().perform_update(serializer)
-        if serializer.instance.fecha != fecha:
+        avisos.avisar_actividad(
+            self.request.user, serializer.instance, antes, timezone.localdate()
+        )
+        if serializer.instance.fecha != antes.fecha:
             # «Voy el martes» no es «voy el jueves»: con otro día, hay que volver a preguntar.
             serializer.instance.asistencias.all().delete()
             serializer.instance = self.get_object()
@@ -301,7 +318,13 @@ class MaterialListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         validar_carga(self.request.user, serializer.validated_data['division'])
-        serializer.save(creado_por=self.request.user)
+        material = serializer.save(creado_por=self.request.user)
+        # La clave es de la división: si suben cinco cosas seguidas, queda un solo aviso.
+        avisos.avisar(
+            self.request.user, material.division, 'Nuevo en Juego', material.titulo,
+            f'juego-{material.division_id}',
+            f'/division?division={material.division_id}&ver=juego',
+        )
 
 
 class MaterialDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, generics.DestroyAPIView):
@@ -471,6 +494,32 @@ class ElegirPasswordView(APIView):
         ingreso.elegir_password(usuario, pedido.validated_data['password'])
         tokens = RefreshToken.for_user(usuario)
         return Response({'access': str(tokens.access_token), 'refresh': str(tokens)})
+
+
+class AvisosView(APIView):
+    """GET: la clave pública para anotarse. POST: anota este celular para quien está adentro.
+
+    Para apagarlos no hace falta la api: el navegador corta la suscripción, y el próximo aviso
+    que se le mande la borra.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({'clave': avisos.clave_publica()})
+
+    def post(self, request):
+        pedido = SuscripcionSerializer(data=request.data)
+        pedido.is_valid(raise_exception=True)
+        datos = pedido.validated_data
+        # Si en este celular estaba anotado otro, ahora es de quien entró.
+        Suscripcion.objects.update_or_create(
+            endpoint=datos['endpoint'],
+            defaults={'usuario': request.user, 'p256dh': datos['p256dh'], 'auth': datos['auth']},
+        )
+        suyas = request.user.suscripciones.order_by('-pk').values_list('pk', flat=True)
+        request.user.suscripciones.exclude(pk__in=list(suyas[: Suscripcion.POR_PERSONA])).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class HealthView(APIView):
