@@ -310,6 +310,7 @@ SEMANA = [
     (JUEVES, [date(2027, 3, 16), date(2027, 3, 18)]),  # la que sigue
     (date(2027, 3, 12), [date(2027, 3, 16), date(2027, 3, 18)]),
     (date(2027, 3, 31), [date(2027, 4, 1)]),  # hubo un receso: esta semana, lo que queda
+    (date(2027, 3, 19), [date(2027, 3, 23), date(2027, 3, 25)]),  # de esta ya no queda nada
 ])
 def test_se_copia_la_ultima_semana_a_la_que_sigue(hoy, dias):
     copia = repetir_semana(SEMANA, hoy)
@@ -325,7 +326,10 @@ def test_primero_se_ve_y_despues_se_confirma(entrenador, m16):
     previa = entrenador.post(reverse('repetir_semana'), pedido).data
     assert [(p['fecha'], p['plan_cancha']) for p in previa] == [(en_dias(8), [])]
     assert Actividad.objects.count() == 1
-    entrenador.post(reverse('repetir_semana'), {**pedido, 'confirmar': True})
+    confirma = {**pedido, 'confirmar_desde': previa[0]['fecha']}
+    assert entrenador.post(reverse('repetir_semana'), confirma).status_code == 200
+    # Otro toque, u otro entrenador con la misma vista previa: no carga una semana de más.
+    assert entrenador.post(reverse('repetir_semana'), confirma).status_code == 400
     assert sorted(str(f) for f in Actividad.objects.values_list('fecha', flat=True)) == [
         str(en_dias(1)), str(en_dias(8)),
     ]

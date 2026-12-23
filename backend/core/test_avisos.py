@@ -72,6 +72,7 @@ def partido(**cambios):
 
 @pytest.mark.parametrize('antes, ahora, texto', [
     (None, entreno(), 'Martes 16/3, gimnasio 19:30, cancha 20:30'),
+    (None, entreno(hora_gimnasio=None, lugar='Cancha 2'), 'Martes 16/3, cancha 20:30, Cancha 2'),
     (None, entreno(suspendida=True), None),
     (None, entreno(fecha=date(2027, 3, 9)), None),  # cargado después de hacerlo
     (entreno(), entreno(suspendida=True), 'Se suspendió. Era el martes 16/3.'),
@@ -80,7 +81,8 @@ def partido(**cambios):
     (entreno(), entreno(fecha=date(2027, 3, 17)), 'Cambió. Ahora es el miércoles 17/3, gimnasio 19:30, cancha 20:30.'),
     (entreno(), entreno(hay_hielo=True, notas='Traer botines'), None),
     (entreno(), entreno(confirmada=datetime(2027, 3, 16, 17, 40)), 'Confirmado, se hace: martes 16/3, gimnasio 19:30, cancha 20:30.'),
-    (partido(), partido(hora=time(11), lugar='Tala RC'), 'Cambió. Ahora es el sábado 13/3, 11:00, Tala RC.'),
+    (partido(), partido(hora=time(11), lugar='Tala RC'), 'Cambió. Ahora es el sábado 13/3, 11:00, de local, Tala RC.'),
+    (partido(), partido(es_local=False), 'Cambió. Ahora es el sábado 13/3, de visitante.'),
     (partido(), partido(estado='suspendido'), 'Se suspendió. Era el sábado 13/3.'),
     (partido(), partido(estado='jugado', puntos_propios=1, puntos_rival=0, lugar='Tala RC'), None),
 ])
@@ -183,7 +185,7 @@ def test_avisan_los_comunicados_el_material_y_los_cambios_de_un_partido(
     assert [(a['titulo'], a['texto']) for a in llegaron] == [
         ('M15 · Comunicado', 'Traer DNI'),
         ('M15 · Nuevo en Juego', 'Su line'),
-        ('M15 · Contra Tala', 'Cambió. Ahora es el sábado 14/3, 11:00.'),
+        ('M15 · Contra Tala', 'Cambió. Ahora es el sábado 14/3, 11:00, de local.'),
     ]
 
 

@@ -123,10 +123,13 @@ describe('guardar', () => {
     }
     const f = formularioDeActividad(guardado)
     expect([f.horaGimnasio, f.planCancha[0].minutos, f.planGimnasio[0].minutos]).toEqual(['19:30', '15', ''])
-    await guardarActividad({ id: 9, divisionId: 4 }, { ...f, suspendida: true }, c)
+    await guardarActividad({ actividad: guardado, divisionId: 4 }, { ...f, suspendida: true }, c)
     const [url, datos] = c.patch.mock.calls[0]
     expect(url).toBe('/actividades/9/')
     expect(datos).toMatchObject({ suspendida: true, hora_gimnasio: '19:30', plan_cancha: [fila('Scrum', 15)] })
+    // Sin tocarlo no se manda: otro entrenador la pudo suspender mientras tanto.
+    await guardarActividad({ actividad: guardado, divisionId: 4 }, { ...f, notas: 'x' }, c)
+    expect(c.patch.mock.calls[1][1]).not.toHaveProperty('suspendida')
   })
 
   it('un evento manda su hora y nada de entrenamiento', async () => {

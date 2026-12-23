@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import ActividadCard from '../components/ActividadCard'
@@ -7,6 +7,7 @@ import AvisosCelular from '../components/AvisosCelular'
 import FormActividad from '../components/FormActividad'
 import Noticias from '../components/Noticias'
 import PartidoCard from '../components/PartidoCard'
+import useAlVolver from '../components/useAlVolver'
 import { useAuth } from '../context/AuthContext'
 import { cuandoEs } from '../lib/actividades'
 import { divisionesDe, nombreDivision } from '../lib/divisiones'
@@ -25,6 +26,8 @@ export default function Hoy() {
   const [error, setError] = useState('')
   const hoy = aIso(new Date())
   const divisiones = divisionesDe(usuario)
+  const actualizar = useCallback(() => setVersion((n) => n + 1), [])
+  useAlVolver(actualizar)
 
   useEffect(() => {
     if (divisiones.length === 0) return
@@ -63,7 +66,7 @@ export default function Hoy() {
             divisionId={dato.division_id}
             alTerminar={() => {
               setEditando(null)
-              setVersion((n) => n + 1)
+              actualizar()
             }}
             alCancelar={() => setEditando(null)}
           />
@@ -76,6 +79,7 @@ export default function Hoy() {
         actividad={dato}
         hoy={hoy}
         division={deQue(item)}
+        alCambiar={actualizar}
         alEditar={puedeCargar(usuario, dato.division_id) ? () => setEditando(dato.id) : undefined}
       />
     )

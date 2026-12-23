@@ -242,3 +242,13 @@ def test_un_link_no_sirve_si_la_persona_despues_sube_de_permisos(jugador, como):
         Integrante.objects.filter(pk=jugador.pk).update(funcion='entrenador')
     with pytest.raises(ValidationError):
         usuario_del_codigo(codigo)
+
+
+def test_la_sesion_se_renueva_y_la_de_alguien_borrado_vence(db):
+    usuario = Usuario.objects.create_user('40123123', password=CLAVE)
+    entrar = {'username': '40123123', 'password': CLAVE}
+    refresh = APIClient().post(reverse('token_obtain_pair'), entrar).data['refresh']
+    renovada = APIClient().post(reverse('token_refresh'), {'refresh': refresh})
+    assert {'access', 'refresh'} <= set(renovada.data)
+    usuario.delete()
+    assert APIClient().post(reverse('token_refresh'), {'refresh': refresh}).status_code == 401

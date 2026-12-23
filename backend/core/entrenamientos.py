@@ -6,6 +6,7 @@ detalle («4 x 6 al 80%»).
 """
 
 from datetime import timedelta
+from math import ceil
 
 from django.core.exceptions import ValidationError
 
@@ -43,12 +44,13 @@ def lunes_de(fecha):
 
 
 def repetir_semana(entrenamientos, hoy):
-    """[{'fecha': ..., 'hora_cancha': ...}] para copiar la última semana cargada a la siguiente (o a
-    esta, si la última quedó más atrás). Sin los planes: cambian cada semana."""
+    """[{'fecha': ..., 'hora_cancha': ...}] para copiar la última semana cargada a la siguiente. Si
+    esa ya pasó, a la primera en la que quede algún día. Sin los planes: cambian cada semana."""
     if not entrenamientos:
         return []
-    ultima = lunes_de(max(e.fecha for e in entrenamientos))
-    corrimiento = max(ultima + timedelta(weeks=1), lunes_de(hoy)) - ultima
+    ultimo_dia = max(e.fecha for e in entrenamientos)
+    ultima = lunes_de(ultimo_dia)
+    corrimiento = timedelta(weeks=max(1, ceil((hoy - ultimo_dia).days / 7)))
     return [
         {'fecha': e.fecha + corrimiento, **{c: getattr(e, c) for c in CAMPOS_QUE_SE_REPITEN}}
         for e in entrenamientos

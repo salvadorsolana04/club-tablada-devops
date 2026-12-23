@@ -124,7 +124,8 @@ export function formularioDeActividad(actividad, tipo) {
   }
 }
 
-export async function guardarActividad({ id, divisionId }, f, cliente) {
+// actividad: la que se edita, como estaba al abrir el formulario, o null si es nueva.
+export async function guardarActividad({ actividad, divisionId }, f, cliente) {
   // Las filas que quedaron en blanco no se mandan; una con minutos y sin nombre sí, para que
   // la api avise que falta.
   const plan = (filas) =>
@@ -138,7 +139,8 @@ export async function guardarActividad({ id, divisionId }, f, cliente) {
     lugar: f.lugar,
     link: f.link,
     notas: f.notas,
-    suspendida: f.suspendida,
+    // Solo si se cambió acá: mientras tanto otro la pudo suspender, y guardar una nota lo desharía.
+    ...(f.suspendida !== actividad?.suspendida && { suspendida: f.suspendida }),
     ...(f.tipo === 'evento'
       ? { hora: f.hora || null }
       : {
@@ -149,8 +151,8 @@ export async function guardarActividad({ id, divisionId }, f, cliente) {
           hay_hielo: f.hayHielo,
         }),
   }
-  return id
-    ? cliente.patch(`/actividades/${id}/`, datos)
+  return actividad
+    ? cliente.patch(`/actividades/${actividad.id}/`, datos)
     : cliente.post('/actividades/', { ...datos, division_id: divisionId })
 }
 

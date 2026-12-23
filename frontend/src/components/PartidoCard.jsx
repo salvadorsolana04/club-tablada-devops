@@ -73,7 +73,9 @@ export default function PartidoCard({ partido, hoy, alEditar, aCargo }) {
         )}
       </div>
 
-      {partido.mi_citacion && <MiCitacion partido={partido} hoy={hoy} />}
+      {partido.mi_citacion && (
+        <MiCitacion key={JSON.stringify(partido.mi_citacion)} partido={partido} hoy={hoy} />
+      )}
 
       {viene && (
         <div className="-mb-1.5 mt-2.5 flex flex-wrap gap-x-1.5 border-t border-slate-100 pt-1.5">

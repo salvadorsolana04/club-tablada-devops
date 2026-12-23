@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import api from '../api/axios'
 import { motivoDelError } from '../lib/planillas'
 import { aIso } from '../lib/partidos'
 import ActividadCard from './ActividadCard'
 import FormActividad from './FormActividad'
+import useAlVolver from './useAlVolver'
 
 const PRIMERAS = 3 // con el mes entero cargado, los comunicados quedarían muy abajo
 const BOTON =
@@ -34,9 +35,11 @@ export default function Actividades({ divisionId, esStaff, version }) {
       })
   }, [divisionId, version, cambios, verAnteriores])
 
+  const actualizar = useCallback(() => setCambios((n) => n + 1), [])
+  useAlVolver(actualizar)
   const editado = () => {
     setEditando(null)
-    setCambios((n) => n + 1)
+    actualizar()
   }
 
   const mostrar = (actividad, abierta) =>
@@ -55,6 +58,7 @@ export default function Actividades({ divisionId, esStaff, version }) {
         actividad={actividad}
         hoy={hoy}
         abierta={abierta}
+        alCambiar={actualizar}
         alEditar={esStaff ? () => setEditando(actividad.id) : undefined}
       />
     )

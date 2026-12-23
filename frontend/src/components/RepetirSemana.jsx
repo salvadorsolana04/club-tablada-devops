@@ -13,13 +13,17 @@ export default function RepetirSemana({ divisionId, alTerminar }) {
   const [error, setError] = useState('')
   const hoy = aIso(new Date())
 
-  const pedir = async (confirmar) => {
+  // confirmada: la vista previa que se acepta, para no copiar otra semana si esa ya se cargó.
+  const pedir = async (confirmada) => {
     setError('')
     setOcupado(true)
     try {
-      const { data } = await api.post('/actividades/repetir/', { division: divisionId, confirmar })
-      setPrevia(confirmar ? null : data)
-      if (confirmar) alTerminar()
+      const { data } = await api.post('/actividades/repetir/', {
+        division: divisionId,
+        confirmar_desde: confirmada?.[0].fecha,
+      })
+      setPrevia(confirmada ? null : data)
+      if (confirmada) alTerminar()
     } catch (err) {
       setError(motivoDelError(err, 'No se pudo repetir la semana.'))
     } finally {
@@ -37,7 +41,7 @@ export default function RepetirSemana({ divisionId, alTerminar }) {
       <div className="mt-2.5">
         <button
           type="button"
-          onClick={() => pedir(false)}
+          onClick={() => pedir()}
           disabled={ocupado}
           className="flex items-center gap-1.5 py-1.5 text-[13px] font-semibold text-sky-700 hover:underline disabled:opacity-60"
         >
@@ -68,7 +72,7 @@ export default function RepetirSemana({ divisionId, alTerminar }) {
       )}
       <div className="mt-3 flex gap-2">
         {previa.length > 0 && (
-          <button type="button" onClick={() => pedir(true)} disabled={ocupado} className={BOTON_GUARDAR}>
+          <button type="button" onClick={() => pedir(previa)} disabled={ocupado} className={BOTON_GUARDAR}>
             {ocupado ? 'Cargando...' : 'Cargarlos'}
           </button>
         )}

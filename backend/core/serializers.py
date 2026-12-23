@@ -2,6 +2,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import InvalidToken
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
 from .ingreso import persona_es_admin
 from .avisos import direccion_valida
@@ -288,16 +290,19 @@ class CitacionSerializer(serializers.ModelSerializer):
 
 
 class GuardarCitacionSerializer(CitacionSerializer):
-    """integrantes: los ids del plantel. En el contexto va la división."""
+    """integrantes: los ids del plantel. En el contexto van los jugadores que se pueden citar."""
 
-    integrantes = serializers.PrimaryKeyRelatedField(queryset=Integrante.objects.none(), many=True)
+    integrantes = serializers.ListField(child=serializers.IntegerField(), max_length=200)
 
     class Meta(CitacionSerializer.Meta):
         fields = CitacionSerializer.Meta.fields + ('integrantes',)
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['integrantes'].child_relation.queryset = self.context['jugadores']
+    def validate_integrantes(self, ids):
+        # Todos juntos: de a uno sería una consulta por citado.
+        jugadores = list(self.context['jugadores'].filter(pk__in=ids))
+        if len(jugadores) != len(set(ids)):
+            raise serializers.ValidationError('Hay alguien que ya no es jugador de la división.')
+        return jugadores
 
 
 class JugadorCitableSerializer(ConPuestosSerializer):
@@ -411,7 +416,8 @@ class JugadorQueRespondeSerializer(PersonaSerializer):
 
 class RepetirSerializer(serializers.Serializer):
     division = serializers.PrimaryKeyRelatedField(queryset=Division.objects.all())
-    confirmar = serializers.BooleanField(default=False)
+    # El primer día de la vista previa que se está confirmando. Sin esto, solo se muestra.
+    confirmar_desde = serializers.DateField(required=False)
 
 
 class ConfirmacionSerializer(serializers.Serializer):
@@ -433,3 +439,13 @@ class SuscripcionSerializer(serializers.Serializer):
         if not direccion_valida(endpoint):
             raise serializers.ValidationError('Ese navegador no permite recibir avisos.')
         return endpoint
+
+
+class RenovarSesionSerializer(TokenRefreshSerializer):
+    """Si a la persona la borraron, la sesión venció: sin esto sería un error 500."""
+
+    def validate(self, attrs):
+        try:
+            return super().validate(attrs)
+        except Usuario.DoesNotExist as error:
+            raise InvalidToken from error

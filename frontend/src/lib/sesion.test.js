@@ -1,6 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { conectarSesion, guardarTokens } from './sesion.js'
+import { conectarSesion, guardarTokens, olvidarTokens } from './sesion.js'
 
 let storage, alVencer, pedidos, renueva, api
 
@@ -74,4 +74,15 @@ it('sin sesión, un 401 manda a entrar; una contraseña mal escrita, no', async 
   renueva = 401
   expect(await status(api.post('/auth/token/refresh/', {}))).toBe(401)
   expect(alVencer).toHaveBeenCalledTimes(1)
+})
+
+it('si sale mientras se renueva, la sesión no vuelve', async () => {
+  guardarTokens(storage, { access: 'viejo', refresh: 'sirve' })
+  const { adapter } = api.defaults
+  api.defaults.adapter = (config) => {
+    if (config.url.startsWith('/auth/')) olvidarTokens(storage) // tocó «Salir» con el pedido en viaje
+    return adapter(config)
+  }
+  expect(await status(api.get('/a'))).toBe(401)
+  expect(storage.getItem('access_token')).toBeNull()
 })

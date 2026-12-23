@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Check, ChevronDown, ExternalLink, MapPin, Pencil, Snowflake } from 'lucide-react'
 import {
   conHorarios,
@@ -49,10 +48,8 @@ function Plan({ titulo, plan, hora, abierto }) {
 // abierta: con los planes desplegados, para el próximo entrenamiento.
 // alEditar: solo para el cuerpo técnico, que además ve la lista de quién va.
 // division: de cuál es, cuando se ven varias juntas.
-export default function ActividadCard({ actividad: recibida, hoy, abierta, alEditar, division }) {
-  const [confirmacion, setConfirmacion] = useState(null)
-  // Lo que se tocó en esta tarjeta, hasta que la lista se vuelva a pedir.
-  const actividad = confirmacion?.sobre === recibida ? { ...recibida, ...confirmacion.queda } : recibida
+// alCambiar: se confirmó o se suspendió desde la tarjeta, y hay que volver a pedir la lista.
+export default function ActividadCard({ actividad, hoy, abierta, alEditar, alCambiar, division }) {
   const titulo = tituloDe(actividad)
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -125,16 +122,16 @@ export default function ActividadCard({ actividad: recibida, hoy, abierta, alEdi
         </p>
       )}
       {alEditar && actividad.fecha === hoy && !actividad.confirmada && (
-        <ConfirmarQueSeHace
-          actividad={actividad}
-          alCambiar={({ suspendida, confirmada }) =>
-            setConfirmacion({ sobre: recibida, queda: { suspendida, confirmada } })
-          }
-        />
+        <ConfirmarQueSeHace actividad={actividad} alCambiar={alCambiar} />
       )}
       {alEditar
         ? !actividad.suspendida && <ListaAsistencia actividad={actividad} />
-        : sePuedeAvisar(actividad, hoy) && <AvisarSiVoy actividad={actividad} />}
+        : sePuedeAvisar(actividad, hoy) && (
+            <AvisarSiVoy
+              key={`${actividad.mi_respuesta} ${actividad.van} ${actividad.no_van}`}
+              actividad={actividad}
+            />
+          )}
       <Plan titulo="Plan de gimnasio" plan={actividad.plan_gimnasio} abierto={abierta} />
       <Plan titulo="Plan de cancha" plan={actividad.plan_cancha} hora={actividad.hora_cancha} abierto={abierta} />
       {(actividad.link || (actividad.suspendida && alEditar)) && (

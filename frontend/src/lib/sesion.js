@@ -19,10 +19,10 @@ export function conectarSesion(api, storage, alVencer) {
   let renovando = null // uno solo a la vez: cada pantalla hace varios pedidos juntos
 
   const renovar = async () => {
-    const { data } = await api.post('/auth/token/refresh/', {
-      refresh: storage.getItem('refresh_token'),
-    })
-    guardarTokens(storage, data)
+    const refresh = storage.getItem('refresh_token')
+    const { data } = await api.post('/auth/token/refresh/', { refresh })
+    // Si mientras tanto salió, o entró otra persona, estos ya no van.
+    if (storage.getItem('refresh_token') === refresh) guardarTokens(storage, data)
   }
 
   api.interceptors.request.use((config) => {

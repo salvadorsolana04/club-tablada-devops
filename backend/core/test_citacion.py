@@ -144,3 +144,13 @@ def test_la_lista_de_partidos_no_hace_una_consulta_por_partido(
         Partido.objects.create(division=m15, rival=f'R{i}', fecha=en_dias(i))
     with django_assert_max_num_queries(2):
         pibes['ana'][0].get(reverse('partidos'))
+
+
+def test_citar_a_muchos_no_hace_una_consulta_por_cada_uno(
+    entrenador, partido, m15, django_assert_max_num_queries
+):
+    gente = Usuario.objects.bulk_create([Usuario(username=f'j{i}') for i in range(30)])
+    plantel = Integrante.objects.bulk_create([Integrante(usuario=u, division=m15) for u in gente])
+    with django_assert_max_num_queries(20):
+        assert citar(entrenador, partido, *[i.pk for i in plantel]).status_code == 200
+    assert Citado.objects.count() == 30

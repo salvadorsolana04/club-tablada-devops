@@ -83,3 +83,44 @@ test('el entrenador publica un entrenamiento con su plan y el jugador lo ve y av
   await suya.getByText('Asistencia').click()
   await expect(suya.getByRole('heading', { name: 'Van (1)' })).toBeVisible()
 })
+
+test('guardar una nota no deshace la suspensión que hizo otro entrenador mientras tanto', async ({
+  page,
+  request,
+}) => {
+  const titulo = `e2e suspendido ${Date.now()}`
+  creados.add(titulo)
+  const login = await request.post(`${API}/auth/token/`, {
+    data: { username: ENTRENADOR, password: PASS_ENTRENADOR },
+  })
+  const headers = { Authorization: `Bearer ${(await login.json()).access}` }
+  const perfil = await (await request.get(`${API}/perfil/`, { headers })).json()
+  const alta = await request.post(`${API}/actividades/`, {
+    headers,
+    data: {
+      tipo: 'entrenamiento', titulo, fecha: '2099-03-14', hora_cancha: '20:30',
+      division_id: perfil.divisiones[0].division.id,
+    },
+  })
+  expect(alta.status()).toBe(201)
+  const { id } = await alta.json()
+
+  await entrarAMiDivision(page, ENTRENADOR, PASS_ENTRENADOR)
+  await page.getByRole('article').filter({ hasText: titulo }).getByRole('button', { name: /^Editar/ }).click()
+  await page.getByLabel(/^Notas/).fill('Traer botines')
+
+  const suspender = await request.patch(`${API}/actividades/${id}/`, { headers, data: { suspendida: true } })
+  expect(suspender.status()).toBe(200)
+  // Vuelve a la app desde otra: la lista se pide de nuevo, y lo escrito sigue ahí.
+  const refresco = page.waitForResponse((r) => r.url().includes('/actividades/?') && r.ok())
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await refresco
+  await expect(page.getByLabel(/^Notas/)).toHaveValue('Traer botines')
+  await page.getByRole('button', { name: 'Guardar cambios' }).click()
+
+  await expect(page.getByRole('article').filter({ hasText: titulo })).toBeVisible()
+  const { id: division } = perfil.divisiones[0].division
+  const lista = await (await request.get(`${API}/actividades/?division=${division}`, { headers })).json()
+  const quedo = lista.find((a) => a.id === id)
+  expect([quedo.suspendida, quedo.notas]).toEqual([true, 'Traer botines'])
+})

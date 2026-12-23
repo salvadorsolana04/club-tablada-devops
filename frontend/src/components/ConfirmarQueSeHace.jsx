@@ -16,9 +16,9 @@ export default function ConfirmarQueSeHace({ actividad, alCambiar }) {
     setError('')
     setOcupado(true)
     try {
-      const { data } = await api.put(`/actividades/${actividad.id}/confirmar/`, { se_hace: seHace })
+      await api.put(`/actividades/${actividad.id}/confirmar/`, { se_hace: seHace })
       setPorSuspender(false)
-      alCambiar(data)
+      alCambiar()
     } catch (err) {
       setError(motivoDelError(err, 'No se pudo avisar. Probá de nuevo.'))
     } finally {

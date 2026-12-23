@@ -23,6 +23,8 @@ function Casilla({ marcada, alCambiar, children }) {
 // actividad: la que se edita, o null para crear una nueva del tipo pedido.
 export default function FormActividad({ actividad, tipo, divisionId, alTerminar, alCancelar }) {
   const [f, setF] = useState(() => formularioDeActividad(actividad, tipo))
+  // La lista se puede refrescar con el formulario abierto: lo que cambió se mide contra esto.
+  const [alAbrir] = useState(actividad)
   const [ocupado, setOcupado] = useState(false)
   const [confirmaBorrar, setConfirmaBorrar] = useState(false)
   const [error, setError] = useState('')
@@ -47,7 +49,7 @@ export default function FormActividad({ actividad, tipo, divisionId, alTerminar,
   const guardar = (e) => {
     e.preventDefault()
     intentar(
-      () => guardarActividad({ id: actividad?.id, divisionId }, f, api),
+      () => guardarActividad({ actividad: alAbrir, divisionId }, f, api),
       `No se pudo guardar el ${nombre}.`,
     )
   }

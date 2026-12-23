@@ -151,6 +151,7 @@ SIMPLE_JWT = {
     # La sesión se renueva sola mientras se use la app: se corta a los 30 días sin entrar.
     'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
     'ROTATE_REFRESH_TOKENS': True,
+    'TOKEN_REFRESH_SERIALIZER': 'core.serializers.RenovarSesionSerializer',
     # Al cambiar la contraseña se cierran las sesiones abiertas con la anterior.
     'CHECK_REVOKE_TOKEN': True,
 }

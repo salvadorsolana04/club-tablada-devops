@@ -376,8 +376,8 @@ class ActividadDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, ge
 
 
 class RepetirSemanaView(APIView):
-    """Copia los entrenamientos de la última semana cargada a la siguiente. Sin confirmar, solo
-    muestra cómo quedarían."""
+    """Copia los entrenamientos de la última semana cargada a la siguiente. Sin confirmar_desde,
+    solo muestra cómo quedarían."""
 
     permission_classes = [permissions.IsAuthenticated]
 
@@ -387,7 +387,7 @@ class RepetirSemanaView(APIView):
         pedido.is_valid(raise_exception=True)
         division = pedido.validated_data['division']
         validar_carga(request.user, division)
-        # De a uno por división: con dos toques seguidos se copiaría dos veces.
+        # De a uno por división: dos pedidos juntos verían la misma última semana.
         Division.objects.select_for_update().get(pk=division.pk)
         cargados = division.actividades.filter(tipo=Actividad.Tipo.ENTRENAMIENTO)
         ultimo = cargados.order_by('fecha').last()
@@ -396,7 +396,10 @@ class RepetirSemanaView(APIView):
             Actividad(division=division, creado_por=request.user, **datos)
             for datos in repetir_semana(semana, timezone.localdate())
         ]
-        if pedido.validated_data['confirmar'] and nuevos:
+        if desde := pedido.validated_data.get('confirmar_desde'):
+            if not nuevos or nuevos[0].fecha != desde:
+                # Ya se copió (dos toques, o lo hizo otro): repetirlo cargaría una semana de más.
+                raise ValidationError({'detail': 'Esa semana ya está cargada.'})
             Actividad.objects.bulk_create(nuevos)
             avisos.avisar_semana(request.user, division, nuevos)
         return Response(ActividadSerializer(nuevos, many=True).data)

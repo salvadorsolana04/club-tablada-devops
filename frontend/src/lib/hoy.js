@@ -1,14 +1,12 @@
 // La pantalla de inicio, fuera de los componentes para testearla sin DOM.
 
 // Entrenamientos, eventos y partidos en una sola lista, por día y hora. Los que no tienen hora van
-// al final de su día.
+// al final de su día. Los partidos llegan de hoy en adelante: uno ya jugado es el de hoy.
 export function loQueViene(actividades, partidos) {
   const hora = (algo) => algo.dato.hora ?? '99'
   return [
     ...actividades.map((dato) => ({ clave: `a${dato.id}`, tipo: 'actividad', dato })),
-    ...partidos
-      .filter((p) => p.estado !== 'jugado')
-      .map((dato) => ({ clave: `p${dato.id}`, tipo: 'partido', dato })),
+    ...partidos.map((dato) => ({ clave: `p${dato.id}`, tipo: 'partido', dato })),
   ].sort((a, b) => a.dato.fecha.localeCompare(b.dato.fecha) || hora(a).localeCompare(hora(b)))
 }
 

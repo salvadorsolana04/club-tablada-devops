@@ -68,7 +68,16 @@ def _cuando(algo):
     ]
     if not horas and algo.hora:
         horas = [f'{algo.hora:%H:%M}']
-    return ', '.join([_dia(algo.fecha), *horas, *([algo.lugar] if algo.lugar else [])])
+    donde = []
+    if isinstance(algo, Partido):
+        donde.append('de local' if algo.es_local else 'de visitante')
+    if algo.lugar:
+        donde.append(algo.lugar)
+    return ', '.join([_dia(algo.fecha), *horas, *donde])
+
+
+def _con_mayuscula(texto):
+    return texto[0].upper() + texto[1:]  # capitalize() pasaría el resto a minúsculas
 
 
 def _suspendido(algo):
@@ -83,7 +92,7 @@ def texto_del_cambio(antes, ahora, hoy):
     if ahora.fecha < hoy or (isinstance(ahora, Partido) and ahora.estado == Partido.Estado.JUGADO):
         return None
     if antes is None:
-        return None if _suspendido(ahora) else _cuando(ahora).capitalize()
+        return None if _suspendido(ahora) else _con_mayuscula(_cuando(ahora))
     if _suspendido(ahora):
         return None if _suspendido(antes) else f'Se suspendió. Era el {_dia(antes.fecha)}.'
     if _suspendido(antes):
@@ -106,7 +115,7 @@ def avisar_actividad(autor, actividad, antes, hoy):
 def avisar_semana(autor, division, entrenamientos):
     dias = '; '.join(_cuando(e) for e in entrenamientos)
     avisar(
-        autor, division, 'Los próximos entrenamientos', dias.capitalize(), f'semana-{division.pk}'
+        autor, division, 'Los próximos entrenamientos', _con_mayuscula(dias), f'semana-{division.pk}'
     )
 
 

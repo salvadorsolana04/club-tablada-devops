@@ -6,12 +6,12 @@ const act = (id, fecha, hora, mas) => ({ id, fecha, hora, titulo: '', division_i
 const par = (id, fecha, hora, mas) => ({ id, fecha, hora, rival: 'Tala', estado: 'programado', ...mas })
 const claves = (items) => items.map((i) => i.clave)
 
-it('junta entrenamientos y partidos por día y hora, sin los ya jugados', () => {
+it('junta entrenamientos y partidos por día y hora, también el que se jugó hoy', () => {
   const items = loQueViene(
     [act(1, '2027-03-13', '20:30:00'), act(2, HOY, null), act(3, HOY, '19:00:00')],
     [par(1, '2027-03-13', '11:00:00'), par(2, HOY, '09:00:00', { estado: 'jugado' })],
   )
-  expect(claves(items)).toEqual(['a3', 'a2', 'p1', 'a1'])
+  expect(claves(items)).toEqual(['p2', 'a3', 'a2', 'p1', 'a1'])
 })
 
 describe('repartir', () => {
