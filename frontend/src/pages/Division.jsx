@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Juego from '../components/Juego'
 import Novedades from '../components/Novedades'
 import Plantel from '../components/Plantel'
 import Solapas from '../components/Solapas'
@@ -72,6 +73,7 @@ export default function Division() {
           nombre="Qué ver de la división"
           opciones={[
             ['novedades', 'Novedades'],
+            ['juego', 'Juego'],
             ['plantel', 'Plantel'],
           ]}
           valor={vista}
@@ -83,6 +85,10 @@ export default function Division() {
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <Plantel key={divisionId} divisionId={divisionId} />
         </div>
+      )}
+
+      {vista === 'juego' && (
+        <Juego key={divisionId} division={actual.division} esStaff={actual.es_staff} />
       )}
 
       {vista === 'novedades' && (

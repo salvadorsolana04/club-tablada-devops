@@ -7,6 +7,7 @@ from .models import (
     Division,
     Equipo,
     Integrante,
+    Material,
     MensajeDivision,
     Nivel,
     Noticia,
@@ -113,6 +114,15 @@ class ActividadAdmin(admin.ModelAdmin):
     search_fields = ('titulo', 'lugar')
     autocomplete_fields = ('division',)
     date_hierarchy = 'fecha'
+
+
+@admin.register(Material)
+class MaterialAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'tipo', 'division', 'fecha')
+    list_filter = ('tipo', 'division__deporte', 'division')
+    list_select_related = ('division__deporte', 'division__nivel')
+    search_fields = ('titulo',)
+    autocomplete_fields = ('division', 'partido')
 
 
 @admin.register(Noticia)

@@ -4,7 +4,17 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .ingreso import persona_es_admin
-from .models import Actividad, Division, Equipo, Integrante, MensajeDivision, Noticia, Partido, Usuario
+from .models import (
+    Actividad,
+    Division,
+    Equipo,
+    Integrante,
+    Material,
+    MensajeDivision,
+    Noticia,
+    Partido,
+    Usuario,
+)
 from .puestos import puestos_de
 from .reglas import puede_dar_link, ve_datos_privados, ve_fisico
 
@@ -312,6 +322,36 @@ class ActividadSerializer(ConReglasDelModeloSerializer):
         )
 
 
+class PartidoResumenSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Partido
+        fields = ('id', 'rival', 'fecha', 'es_local')
+
+
+class MaterialSerializer(ConReglasDelModeloSerializer):
+    ajusta = ('pizarra', 'numeros')
+
+    division_id = serializers.PrimaryKeyRelatedField(
+        queryset=Division.objects.all(), source='division'
+    )
+    partido = PartidoResumenSerializer(read_only=True)
+    partido_id = serializers.PrimaryKeyRelatedField(
+        queryset=Partido.objects.all(), source='partido', write_only=True,
+        required=False, allow_null=True,
+    )
+
+    class Meta:
+        model = Material
+        fields = (
+            'id', 'division_id', 'tipo', 'titulo', 'texto', 'link', 'partido', 'partido_id',
+            'pizarra', 'numeros', 'fecha',
+        )
+
+
+class FiltroDivisionSerializer(serializers.Serializer):
+    division = serializers.IntegerField()
+
+
 class RespuestaSerializer(serializers.Serializer):
     va = serializers.BooleanField()
 
@@ -325,6 +365,5 @@ class JugadorQueRespondeSerializer(PersonaSerializer):
         fields = PersonaSerializer.Meta.fields + ('va',)
 
 
-class FiltroActividadesSerializer(serializers.Serializer):
-    division = serializers.IntegerField()
+class FiltroActividadesSerializer(FiltroDivisionSerializer):
     anteriores = serializers.BooleanField(default=False)

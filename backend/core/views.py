@@ -13,7 +13,17 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from . import importacion_fixture, importacion_plantel, ingreso
-from .models import Actividad, Asistencia, Division, Integrante, MensajeDivision, Noticia, Partido, Usuario
+from .models import (
+    Actividad,
+    Asistencia,
+    Division,
+    Integrante,
+    Material,
+    MensajeDivision,
+    Noticia,
+    Partido,
+    Usuario,
+)
 from .permissions import EsAdmin, EsAdminOSoloLectura
 from .reglas import (
     division_para_publicar,
@@ -31,10 +41,12 @@ from .serializers import (
     ElegirPasswordSerializer,
     FichaSerializer,
     FiltroActividadesSerializer,
+    FiltroDivisionSerializer,
     FiltroPartidosSerializer,
     ImportacionSerializer,
     IngresoSerializer,
     JugadorQueRespondeSerializer,
+    MaterialSerializer,
     MensajeDivisionSerializer,
     NoticiaSerializer,
     PartidoSerializer,
@@ -126,6 +138,30 @@ def validar_carga(usuario, *divisiones):
     )
 
 
+def division_pedida(request, serializer=FiltroDivisionSerializer):
+    """Lee ?division=<id> y frena si quien pide no es de esa división. Devuelve los filtros."""
+    filtro = serializer(data=request.query_params)
+    filtro.is_valid(raise_exception=True)
+    mis_divisiones = request.user.integraciones.values_list('division_id', flat=True)
+    validar_ver_division(
+        request.user.rol == Usuario.Rol.ADMIN, mis_divisiones, filtro.validated_data['division']
+    )
+    return filtro.validated_data
+
+
+class CambiaElCuerpoTecnicoMixin:
+    """Editar y borrar algo de una división: solo quien está a cargo de ella."""
+
+    def perform_update(self, serializer):
+        actual = serializer.instance.division
+        validar_carga(self.request.user, actual, serializer.validated_data.get('division', actual))
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        validar_carga(self.request.user, instance.division)
+        instance.delete()
+
+
 class PartidoListCreateView(generics.ListCreateAPIView):
     """El fixture del club: lo ve cualquiera que entre a la app.
 
@@ -154,19 +190,10 @@ class PartidoListCreateView(generics.ListCreateAPIView):
         serializer.save()
 
 
-class PartidoDetailView(generics.RetrieveUpdateDestroyAPIView):
+class PartidoDetailView(CambiaElCuerpoTecnicoMixin, generics.RetrieveUpdateDestroyAPIView):
     serializer_class = PartidoSerializer
     permission_classes = [permissions.IsAuthenticated]
     queryset = Partido.objects.select_related('division__deporte', 'division__nivel', 'equipo')
-
-    def perform_update(self, serializer):
-        actual = serializer.instance.division
-        validar_carga(self.request.user, actual, serializer.validated_data.get('division', actual))
-        serializer.save()
-
-    def perform_destroy(self, instance):
-        validar_carga(self.request.user, instance.division)
-        instance.delete()
 
 
 def actividades_para(usuario):
@@ -201,14 +228,10 @@ class ActividadListCreateView(generics.ListCreateAPIView):
     ANTERIORES = 20
 
     def get_queryset(self):
-        filtro = FiltroActividadesSerializer(data=self.request.query_params)
-        filtro.is_valid(raise_exception=True)
-        division, usuario = filtro.validated_data['division'], self.request.user
-        mis_divisiones = usuario.integraciones.values_list('division_id', flat=True)
-        validar_ver_division(usuario.rol == Usuario.Rol.ADMIN, mis_divisiones, division)
-        actividades = actividades_para(usuario).filter(division=division)
+        filtro = division_pedida(self.request, FiltroActividadesSerializer)
+        actividades = actividades_para(self.request.user).filter(division=filtro['division'])
         hoy = timezone.localdate()
-        if filtro.validated_data['anteriores']:
+        if filtro['anteriores']:
             return actividades.filter(fecha__lt=hoy).reverse()[: self.ANTERIORES]
         return actividades.filter(fecha__gte=hoy)
 
@@ -217,7 +240,7 @@ class ActividadListCreateView(generics.ListCreateAPIView):
         serializer.save(creado_por=self.request.user)
 
 
-class ActividadDetailView(generics.UpdateAPIView, generics.DestroyAPIView):
+class ActividadDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, generics.DestroyAPIView):
     serializer_class = ActividadSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -225,17 +248,12 @@ class ActividadDetailView(generics.UpdateAPIView, generics.DestroyAPIView):
         return actividades_para(self.request.user)
 
     def perform_update(self, serializer):
-        actual, fecha = serializer.instance.division, serializer.instance.fecha
-        validar_carga(self.request.user, actual, serializer.validated_data.get('division', actual))
-        actividad = serializer.save()
-        if actividad.fecha != fecha:
+        fecha = serializer.instance.fecha
+        super().perform_update(serializer)
+        if serializer.instance.fecha != fecha:
             # «Voy el martes» no es «voy el jueves»: con otro día, hay que volver a preguntar.
-            actividad.asistencias.all().delete()
+            serializer.instance.asistencias.all().delete()
             serializer.instance = self.get_object()
-
-    def perform_destroy(self, instance):
-        validar_carga(self.request.user, instance.division)
-        instance.delete()
 
 
 class AsistenciaView(APIView):
@@ -268,6 +286,28 @@ class AsistenciaView(APIView):
             usuario=request.user, defaults=respuesta.validated_data
         )
         return Response(ActividadSerializer(actividades_para(request.user).get(pk=pk)).data)
+
+
+class MaterialListCreateView(generics.ListCreateAPIView):
+    """El material de juego de una división (?division=<id>), lo último primero."""
+
+    serializer_class = MaterialSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Material.objects.filter(
+            division=division_pedida(self.request)['division']
+        ).select_related('partido')
+
+    def perform_create(self, serializer):
+        validar_carga(self.request.user, serializer.validated_data['division'])
+        serializer.save(creado_por=self.request.user)
+
+
+class MaterialDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, generics.DestroyAPIView):
+    serializer_class = MaterialSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    queryset = Material.objects.select_related('division', 'partido')
 
 
 class DivisionListView(generics.ListAPIView):

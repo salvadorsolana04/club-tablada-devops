@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 
 from .entrenamientos import limpiar_plan
+from .juego import limpiar_numeros, limpiar_pizarra
 from .puestos import puestos_de
 
 
@@ -252,6 +253,15 @@ class Partido(models.Model):
         return f'{self.division} vs {self.rival} ({self.fecha})'
 
 
+def limpiar(objeto, **funciones):
+    """Pasa cada campo JSON por la función que valida su forma. El error queda en ese campo."""
+    for campo, funcion in funciones.items():
+        try:
+            setattr(objeto, campo, funcion(getattr(objeto, campo) or []))
+        except ValidationError as error:
+            raise ValidationError({campo: error.messages}) from error
+
+
 class Actividad(models.Model):
     """Un entrenamiento o un evento de la división: lo carga su cuerpo técnico y lo ven todos
     los que la integran. Junto con los comunicados, es el feed de la división."""
@@ -299,11 +309,7 @@ class Actividad(models.Model):
         if not horas:
             raise ValidationError({'hora_cancha': 'Poné la hora de gimnasio, la de cancha o las dos.'})
         self.hora = min(horas)
-        for campo in ('plan_gimnasio', 'plan_cancha'):
-            try:
-                setattr(self, campo, limpiar_plan(getattr(self, campo) or []))
-            except ValidationError as error:
-                raise ValidationError({campo: error.messages}) from error
+        limpiar(self, plan_gimnasio=limpiar_plan, plan_cancha=limpiar_plan)
 
     def __str__(self):
         return f'{self.titulo or self.get_tipo_display()} · {self.division} ({self.fecha})'
@@ -324,6 +330,48 @@ class Asistencia(models.Model):
 
     def __str__(self):
         return f'{self.usuario} {"va" if self.va else "no va"} · {self.actividad}'
+
+
+class Material(models.Model):
+    """Lo que el cuerpo técnico prepara para jugar: el plan, las jugadas, los videos de análisis
+    y los números. Lo ve solo la división."""
+
+    class Tipo(models.TextChoices):
+        PLAN = 'plan', 'Plan de juego'
+        JUGADA = 'jugada', 'Jugada'
+        ANALISIS = 'analisis', 'Análisis'
+        NUMEROS = 'numeros', 'Números'
+
+    division = models.ForeignKey(Division, on_delete=models.CASCADE, related_name='materiales')
+    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    titulo = models.CharField(max_length=120)
+    texto = models.TextField(max_length=5000, blank=True)
+    link = models.URLField(blank=True, max_length=500)  # el video, en YouTube o en Drive
+    partido = models.ForeignKey(
+        Partido, on_delete=models.SET_NULL, blank=True, null=True, related_name='materiales'
+    )
+    # La forma de estos dos está en juego.py.
+    pizarra = models.JSONField(default=list, blank=True)
+    numeros = models.JSONField(default=list, blank=True)
+    fecha = models.DateTimeField(auto_now_add=True)
+    creado_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, editable=False, related_name='+'
+    )
+
+    class Meta:
+        verbose_name_plural = 'materiales de juego'
+        ordering = ['-fecha', '-id']
+
+    def clean(self):
+        super().clean()
+        if self.partido_id and self.partido.division_id != self.division_id:
+            raise ValidationError({'partido': 'El partido tiene que ser de la misma división.'})
+        limpiar(self, pizarra=limpiar_pizarra, numeros=limpiar_numeros)
+        if not (self.texto or self.link or self.pizarra or self.numeros):
+            raise ValidationError({'texto': 'Está vacío: agregale un texto, un video, una jugada o números.'})
+
+    def __str__(self):
+        return f'{self.titulo} ({self.division})'
 
 
 # ---- Contenido ----

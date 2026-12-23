@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { sePuedeBorrar, tiempoParaBorrar } from '../lib/comunicados'
 import Actividades from './Actividades'
+import BotonesCrear from './BotonesCrear'
 import FormActividad from './FormActividad'
 import FormComunicado from './FormComunicado'
 
@@ -61,20 +62,7 @@ export default function Novedades({ divisionId, esStaff, usuario }) {
   return (
     <div>
       {esStaff && !creando && (
-        <div role="group" aria-label="Publicar en la división" className="grid grid-cols-3 gap-2">
-          {PUBLICAR.map(([tipo, nombre, Icono]) => (
-            <button
-              key={tipo}
-              type="button"
-              onClick={() => setCreando(tipo)}
-              aria-label={`Crear ${nombre.toLowerCase()}`}
-              className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1 py-3 text-[12.5px] font-bold text-slate-800 shadow-sm transition hover:border-sky-500 sm:flex-row sm:justify-center"
-            >
-              <Icono size={18} strokeWidth={2.2} className="text-sky-700" />
-              {nombre}
-            </button>
-          ))}
-        </div>
+        <BotonesCrear nombre="Publicar en la división" opciones={PUBLICAR} alElegir={setCreando} />
       )}
       {creando && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
