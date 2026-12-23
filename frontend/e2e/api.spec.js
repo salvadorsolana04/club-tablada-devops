@@ -43,7 +43,7 @@ test('el alta guarda en la base de verdad, y el borrado la saca', async ({ reque
   expect(alta.status()).toBe(201)
   const creado = await alta.json()
   creados.add(creado.id)
-  expect(creado.division).toBe('E2E') // la api le puso la división de quien lo mandó
+  expect(creado.division.nombre).toBe('E2E') // la api le puso la única división que entrena
 
   expect((await listar(request)).some((m) => m.titulo === titulo)).toBe(true) // lo devuelve la BASE
 

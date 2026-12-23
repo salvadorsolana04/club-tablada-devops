@@ -1,11 +1,13 @@
-import { Newspaper, LogOut, ShieldCheck, User, Megaphone } from 'lucide-react'
+import { CalendarDays, Newspaper, LogOut, ShieldCheck, User, Users, Megaphone } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import logo from '../assets/logo-tablada.png'
 
 const TABS = [
-  { to: '/', label: 'Feed de Noticias', icon: Newspaper },
+  { to: '/', label: 'Feed de Noticias', corto: 'Noticias', icon: Newspaper },
+  { to: '/fixture', label: 'Fixture', icon: CalendarDays },
   { to: '/division', label: 'Mi División', icon: User },
+  { to: '/planteles', label: 'Planteles', icon: Users, soloAdmin: true },
 ]
 
 const ROLE_META = {
@@ -27,7 +29,7 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-20 bg-slate-900 shadow-[0_1px_0_rgba(255,255,255,0.06)]">
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-6">
+      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[9px] bg-white p-[3px]">
             <img src={logo} alt="Escudo Club La Tablada" className="h-full w-full object-contain" />
@@ -42,30 +44,38 @@ export default function Navbar() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1 rounded-[10px] bg-white/5 p-1">
-          {TABS.map((tab) => (
+        {/* En pantallas chicas las solapas van abajo, fijas, al alcance del pulgar. */}
+        <div className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-white/10 bg-slate-900 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 lg:static lg:rounded-[10px] lg:border-0 lg:bg-white/5 lg:p-1">
+          {TABS.filter((tab) => !tab.soloAdmin || usuario?.rol === 'admin').map((tab) => (
             <NavLink
               key={tab.to}
               to={tab.to}
               end={tab.to === '/'}
               className={({ isActive }) =>
-                `flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                `flex flex-1 flex-col items-center gap-1 whitespace-nowrap rounded-lg px-1 py-1.5 text-[11.5px] font-semibold transition-colors lg:flex-none lg:flex-row lg:gap-1.5 lg:px-3.5 lg:py-2 lg:text-[13px] ${
                   isActive ? 'bg-sky-600 text-white' : 'text-slate-300 hover:text-white'
                 }`
               }
             >
-              <tab.icon size={15} strokeWidth={2.2} className="flex-none" />
-              <span>{tab.label}</span>
+              <tab.icon strokeWidth={2.2} className="h-[19px] w-[19px] flex-none lg:h-[15px] lg:w-[15px]" />
+              {tab.corto ? (
+                <>
+                  <span className="lg:hidden">{tab.corto}</span>
+                  <span className="hidden lg:inline">{tab.label}</span>
+                </>
+              ) : (
+                <span>{tab.label}</span>
+              )}
             </NavLink>
           ))}
         </div>
 
         <div className="flex flex-none items-center gap-3">
-          <div className="flex items-center gap-2 rounded-[9px] border border-white/10 bg-white/[0.08] px-2.5 py-1.5">
+          <div className="hidden items-center gap-2 rounded-[9px] border border-white/10 bg-white/[0.08] px-2.5 py-1.5 sm:flex">
             <RoleIcon size={15} strokeWidth={2.2} className="flex-none text-sky-300" />
             <div className="min-w-0 whitespace-nowrap leading-tight">
               <div className="text-[9px] font-semibold uppercase tracking-wide text-slate-500">
-                {usuario?.username}
+                {usuario?.nombre}
               </div>
               <div className="text-[12.5px] font-semibold text-white">{role.label}</div>
             </div>

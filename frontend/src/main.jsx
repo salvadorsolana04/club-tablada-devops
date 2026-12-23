@@ -3,6 +3,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { guardarCodigo } from './lib/ingreso.js'
+
+guardarCodigo(window.location, window.history, window.sessionStorage) // antes que Sentry
 
 // Sentry: los errores del navegador, las visitas y lo que tarda cada pantalla. El DSN del front
 // va escrito acá a propósito: sólo sirve para ENVIAR datos (no para leerlos), y de todos modos

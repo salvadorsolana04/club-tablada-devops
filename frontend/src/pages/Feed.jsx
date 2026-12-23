@@ -182,7 +182,7 @@ export default function Feed() {
                 />
               )}
               <div className="flex items-center gap-1.5 text-[13px] font-bold text-sky-600">
-                {noticia.creado_por?.username}
+                {noticia.creado_por?.nombre}
                 <ArrowRight size={14} strokeWidth={2.4} />
               </div>
             </div>

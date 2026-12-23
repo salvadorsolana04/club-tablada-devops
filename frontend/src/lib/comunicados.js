@@ -7,7 +7,7 @@ const MINUTO_MS = 60 * 1000
 
 // Decide si se muestra el botón de borrar (el backend valida lo mismo en validar_borrado).
 export function sePuedeBorrar(mensaje, usuario, ahora = Date.now()) {
-  if (!usuario || mensaje.emisor?.username !== usuario.username) return false
+  if (!usuario || mensaje.emisor?.id !== usuario.id) return false
   return ahora - new Date(mensaje.fecha).getTime() <= VENTANA_BORRADO_MS
 }
 
@@ -26,8 +26,10 @@ export function tiempoParaBorrar(mensaje, ahora = Date.now()) {
 }
 
 // cliente: el que hace el POST. En la pantalla es la instancia de axios; en los tests, un doble.
-export async function enviarComunicado({ titulo, mensaje, foto }, cliente) {
+// divisionId: a qué división va. Si no se pasa, la api usa la única donde es cuerpo técnico.
+export async function enviarComunicado({ titulo, mensaje, foto, divisionId }, cliente) {
   const formData = new FormData()
+  if (divisionId != null) formData.append('division_id', divisionId)
   formData.append('titulo', titulo)
   formData.append('mensaje', mensaje)
   if (foto) formData.append('foto', foto)

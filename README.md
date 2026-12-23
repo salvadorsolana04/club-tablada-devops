@@ -9,11 +9,13 @@
 
 App web del Club La Tablada — proyecto de Ingeniería de Software 3 / DevOps.
 
-Arquitectura liviana ("Vertical Slice") con 3 módulos:
+Arquitectura liviana ("Vertical Slice") con 5 módulos:
 
-1. **Autenticación y roles** — login con JWT, roles `jugador` / `entrenador` / `admin`.
+1. **Autenticación y roles** — login con JWT, roles `jugador` / `entrenador` / `admin`. El rol vale para todo el club; qué hace cada persona en cada división lo dice su función como integrante. Nadie reparte contraseñas: el cuerpo técnico (a sus jugadores) o el `admin` (a cualquiera) genera un link personal, y con él la persona elige la suya. Sirve una vez y vence a los 7 días.
 2. **Feed de noticias** — lectura para todos, publicación solo para `admin`.
-3. **Mensajes de división** — cada usuario ve solo los mensajes de su deporte/división; solo el `entrenador` de esa división puede publicar.
+3. **Mi División** — el feed de cada división: entrenamientos (hora de gimnasio y de cancha, el plan de cada parte, si hay hielo), eventos y comunicados. Lo ven los que la integran; publica solo su cuerpo técnico. El plan se puede pegar desde un Excel, y la app calcula a qué hora arranca cada ejercicio. Cada jugador avisa si va o no, y el cuerpo técnico ve la lista.
+4. **Fixture** — partidos y resultados de cada división, y la agenda semanal de todo el club. Carga el cuerpo técnico de la división (o el `admin`), de a un partido o el año entero desde un Excel.
+5. **Planteles** — el `admin` carga los integrantes de una división desde un Excel, con vista previa. Cada uno ve el plantel de sus divisiones y completa su perfil (puestos, altura, peso, estado). El DNI y el motivo de una lesión los ven solo el jugador, su cuerpo técnico y el `admin`; la altura y el peso de un menor, también.
 
 ## Stack
 
@@ -51,14 +53,17 @@ Con todo arriba:
 
 ### Usuarios para probar
 
-La base arranca vacía. Para crear los mismos usuarios de prueba que en la puesta en marcha sin Docker, ejecutá el comando dentro del contenedor del backend:
+Las divisiones las cargan las migraciones: las de rugby (M12 a M19, Pre-Intermedia, Plantel Superior, Femenino y Mixed Abilities) y las de hockey (Sub 14 a Primera, en cada nivel). Los usuarios no. Para crear los mismos usuarios de prueba que en la puesta en marcha sin Docker, ejecutá el comando dentro del contenedor del backend:
 
 ```bash
 docker compose exec backend python manage.py shell -c "
-from core.models import Usuario
+from core.models import Division, Integrante, Usuario
+m19 = Division.objects.get(deporte__nombre='Rugby', nombre='M19')
 Usuario.objects.create_user(username='admin_demo', password='ClubTablada2026!', rol='admin')
-Usuario.objects.create_user(username='entrenador_demo', password='ClubTablada2026!', rol='entrenador', deporte='rugby', division='M19')
-Usuario.objects.create_user(username='jugador_demo', password='ClubTablada2026!', rol='jugador', deporte='rugby', division='M19')
+entrenador = Usuario.objects.create_user(username='entrenador_demo', password='ClubTablada2026!', rol='entrenador')
+Integrante.objects.create(usuario=entrenador, division=m19, funcion='entrenador')
+jugador = Usuario.objects.create_user(username='jugador_demo', password='ClubTablada2026!', rol='jugador')
+Integrante.objects.create(usuario=jugador, division=m19, funcion='jugador')
 "
 ```
 

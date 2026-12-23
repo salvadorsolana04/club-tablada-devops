@@ -28,6 +28,11 @@ export function AuthProvider({ children }) {
 
   const login = async (username, password) => {
     const { data } = await api.post('/auth/token/', { username, password })
+    await entrar(data)
+  }
+
+  // Con los tokens ya en la mano: los da el login, o elegir la contraseña con el link personal.
+  const entrar = async (data) => {
     localStorage.setItem('access_token', data.access)
     localStorage.setItem('refresh_token', data.refresh)
     await cargarPerfil()
@@ -40,7 +45,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, logout }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, entrar, logout }}>
       {children}
     </AuthContext.Provider>
   )

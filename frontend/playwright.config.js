@@ -2,8 +2,8 @@ import { defineConfig } from '@playwright/test'
 
 // Las dos suites corren contra un entorno DESPLEGADO, nunca contra un doble:
 //   e2e/api.spec.js      → integración: pedidos HTTP a la api (API_BASE_URL), sin navegador
-//   e2e/division.spec.js → e2e: un Chromium de verdad usando el front (E2E_BASE_URL)
-// Cada job del pipeline corre su archivo por nombre.
+//   e2e/division, fixture e ingreso.spec.js → e2e: un Chromium de verdad usando el front (E2E_BASE_URL)
+// Cada job del pipeline corre sus archivos por nombre.
 export default defineConfig({
   testDir: './e2e',
   // QA es uno solo y el límite de 3 comunicados diarios se cuenta en su base: dos pruebas
