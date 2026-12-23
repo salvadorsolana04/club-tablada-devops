@@ -14,6 +14,7 @@ from .models import (
     Nivel,
     Noticia,
     Partido,
+    Suscripcion,
     Usuario,
 )
 
@@ -54,6 +55,13 @@ class UsuarioAdmin(UserAdmin):
     list_display = ('username', 'first_name', 'last_name', 'rol', 'is_staff')
     list_filter = UserAdmin.list_filter + ('rol', 'integraciones__division__deporte')
     inlines = (IntegranteDeUsuarioInline,)
+
+    def user_change_password(self, request, id, form_url=''):
+        """Cambiarle la clave a alguien cierra sus sesiones: también los avisos en sus celulares."""
+        respuesta = super().user_change_password(request, id, form_url)
+        if request.method == 'POST' and respuesta.status_code == 302:  # se guardó
+            Suscripcion.objects.filter(usuario_id=id).delete()
+        return respuesta
 
 
 @admin.register(Deporte)

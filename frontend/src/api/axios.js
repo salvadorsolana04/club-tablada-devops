@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { apagarAvisos } from '../lib/avisos'
 import { esIngreso } from '../lib/ingreso'
 import { conectarSesion } from '../lib/sesion'
 
@@ -8,7 +9,8 @@ const api = axios.create({
   baseURL: API_URL,
 })
 
-conectarSesion(api, localStorage, () => {
+conectarSesion(api, localStorage, async () => {
+  await apagarAvisos(window).catch(() => {}) // igual que al salir: el celular puede ser prestado
   // En /ingresar tampoco: quien abre su link con una sesión vieja no la necesita.
   const { pathname } = window.location
   if (pathname !== '/login' && !esIngreso(pathname)) {

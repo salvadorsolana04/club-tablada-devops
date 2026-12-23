@@ -39,6 +39,8 @@ if SENTRY_DSN:
         max_request_body_size='never',
         # Medir todos los pedidos (con el tráfico de la cursada sobra cuota) menos los del panel.
         traces_sampler=que_medir,
+        # Que los avisos no le cuenten al servicio de entrega qué pedido los originó.
+        trace_propagation_targets=[],
         before_send=sin_datos,
         before_send_transaction=sin_datos,
     )

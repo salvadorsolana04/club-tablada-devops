@@ -7,6 +7,7 @@ pero igual se ve en la pantalla bloqueada: por eso dice qué pasó y cuándo, nu
 
 import json
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 from threading import Thread
 from urllib.parse import urlsplit
@@ -19,6 +20,7 @@ from django.db import connection, transaction
 from py_vapid import Vapid02
 from py_vapid.utils import b64urlencode
 from pywebpush import WebPushException, webpush
+from requests import Session
 
 from .models import Partido, Suscripcion
 
@@ -36,6 +38,10 @@ SERVICIOS = (
 
 
 def direccion_valida(endpoint):
+    # Cada librería lee a su modo una barra invertida o un espacio: con «otra.com\\.push.apple.com»
+    # acá se vería un servicio y el pedido saldría a otra.com. Solo pasa lo que se lee igual siempre.
+    if not re.fullmatch(r'https://[a-zA-Z0-9.-]+/[!-\[\]-~]*', endpoint):
+        return False
     try:
         partes = urlsplit(endpoint)
         puerto = partes.port
@@ -208,6 +214,8 @@ def _mandar_a_todos(suscripciones, aviso):
 
 def _mandar(suscripcion, aviso, clave):
     """False si ese celular ya no recibe más: apagó los avisos, salió de la app o la borró."""
+    red = Session()
+    red.max_redirects = 0  # el servicio no puede mandarnos a otra máquina, menos a una interna
     try:
         webpush(
             {
@@ -220,6 +228,7 @@ def _mandar(suscripcion, aviso, clave):
             ttl=UN_DIA,
             timeout=10,
             headers={'Urgency': 'high'},
+            requests_session=red,
         )
     except WebPushException as error:
         estado = getattr(error.response, 'status_code', None)

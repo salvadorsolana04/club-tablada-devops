@@ -3,6 +3,8 @@
 import base64
 import json
 from datetime import date, datetime, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from types import SimpleNamespace
 
 import http_ece
@@ -56,6 +58,10 @@ class Celular:
     ('https://fcm.googleapis.com:22/x', False),
     ('https://fcm.googleapis.com:no/x', False),
     ('cualquier cosa', False),
+    ('https://otro.test\\.push.apple.com/x', False),
+    ('https://otro.test/\\.push.apple.com/x', False),
+    (FCM + 'x y', False),
+    (FCM + 'x\n', False),
 ])
 def test_solo_se_manda_a_los_servicios_de_los_navegadores(endpoint, vale):
     assert direccion_valida(endpoint) is vale
@@ -124,14 +130,14 @@ def salidas(monkeypatch):
     """Lo que saldría a la red, y qué contesta el servicio de entrega."""
     enviados = SimpleNamespace(lista=[], responde=201)
 
-    def post(url, data, headers, **_):
+    def post(_sesion, url, data, headers, **_):
         enviados.lista.append((url, data, headers))
         respuesta = Response()
         respuesta.status_code = enviados.responde
         respuesta._content = b''
         return respuesta
 
-    monkeypatch.setattr('pywebpush.requests.post', post)
+    monkeypatch.setattr('requests.Session.post', post)
     monkeypatch.setattr(avisos, '_aparte', lambda funcion: funcion())
     # En los tests no hay otro hilo: la conexión y la transacción son las del test.
     monkeypatch.setattr(avisos.connection, 'close', lambda: None)
@@ -207,9 +213,38 @@ def test_sin_red_no_se_pierde_la_suscripcion(gente, monkeypatch):
     def sin_red(*_, **__):
         raise OSError
 
-    monkeypatch.setattr('pywebpush.requests.post', sin_red)
+    monkeypatch.setattr('requests.Session.post', sin_red)
     anotar(gente.jugador)
     assert avisos._mandar(Suscripcion.objects.get(), '{}', avisos._clave()) is True
+
+
+@pytest.mark.parametrize('codigo', [302, 307])
+def test_no_sigue_a_donde_lo_mande_el_servicio(gente, codigo):
+    pedidos = []
+
+    class Servicio(BaseHTTPRequestHandler):
+        def do_POST(self):
+            pedidos.append(self.path)
+            self.send_response(codigo)
+            self.send_header('Location', '/interno')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        do_GET = do_POST
+
+        def log_message(self, *_): ...
+
+    servidor = HTTPServer(('127.0.0.1', 0), Servicio)
+    Thread(target=servidor.serve_forever, daemon=True).start()
+    try:
+        anotar(gente.jugador)
+        celular = Suscripcion.objects.get()
+        celular.endpoint = f'http://127.0.0.1:{servidor.server_port}/aviso'
+        assert avisos._mandar(celular, '{}', avisos._clave()) is True
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+    assert pedidos == ['/aviso']
 
 
 def test_un_celular_es_de_quien_entro_ultimo(gente):
@@ -228,6 +263,16 @@ def test_hasta_diez_por_persona_y_quedan_los_ultimos(gente):
 def test_al_cambiar_la_contrasena_se_apagan(gente):
     anotar(gente.jugador)
     elegir_password(gente.jugador.usuario, 'otra-clave-larga-26')
+    assert not Suscripcion.objects.exists()
+
+
+def test_tambien_si_la_cambia_un_admin_desde_el_panel(gente, client):
+    anotar(gente.jugador)
+    client.force_login(Usuario.objects.create_superuser('admin'))
+    direccion = reverse('admin:auth_user_password_change', args=[gente.jugador.usuario.pk])
+    client.post(direccion, {'password1': 'una-clave-larga-26', 'password2': 'no coincide'})
+    assert Suscripcion.objects.count() == 1  # no se cambió nada
+    client.post(direccion, {'password1': 'una-clave-larga-26', 'password2': 'una-clave-larga-26'})
     assert not Suscripcion.objects.exists()
 
 

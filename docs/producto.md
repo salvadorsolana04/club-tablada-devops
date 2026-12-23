@@ -22,7 +22,8 @@ Las decisiones que tomó el usuario están en `CLAUDE.md`.
 | 23/12/2026 | Los avisos al celular usan Web Push, el estándar de los navegadores | Sin cuenta, sin costo y sin otra clave que configurar: la firma sale de la `SECRET_KEY` |
 | 23/12/2026 | Un aviso dice qué pasó y cuándo, nunca datos de una persona, y no le llega a quien publicó | Se lee con el celular bloqueado |
 | 23/12/2026 | Avisan: actividades, cambios de fecha, hora o lugar, suspensiones, comunicados y material de juego. No avisan: editar un plan, cargar un resultado ni subir el fixture entero | Si avisa todo, la gente los apaga |
-| 23/12/2026 | Al salir de la app o cambiar la contraseña, los avisos se apagan en ese celular | Que no le lleguen a otra persona |
+| 23/12/2026 | Al salir de la app o cambiar la contraseña, los avisos se apagan en ese celular | Que no le lleguen a otra persona. Vale también si la cambia un admin o si la sesión vence |
+| 23/12/2026 | El aviso de un comunicado muestra su título, y el formulario pide no poner nombres ni lesiones | Sin el título, el aviso no dice nada útil |
 | 23/12/2026 | La sesión se renueva sola y se corta a los 30 días sin usar la app (antes, a la hora) | Con entrar todos los días a mano, no la usa nadie |
 | 23/12/2026 | La pantalla de inicio es «Hoy», con lo de las divisiones de cada uno; las noticias van abajo | Lo primero que uno quiere saber es si hoy hay y a qué hora |
 | 23/12/2026 | «Se hace / Se suspendió» se puede tocar solo el mismo día, y suspender pide confirmarlo | Antes todavía puede llover, y un toque sin querer le avisa a toda la división |

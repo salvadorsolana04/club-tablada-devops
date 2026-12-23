@@ -52,9 +52,13 @@ export default function FormComunicado({ divisionId, alTerminar, alCancelar }) {
           onChange={(e) => setTitulo(e.target.value)}
           placeholder="Título del comunicado"
           aria-label="Título del comunicado"
+          aria-describedby="comunicado-titulo-ayuda"
           required
           className="w-full rounded-[9px] border-[1.5px] border-slate-200 px-3.5 py-2.5 font-sans text-sm text-slate-900 outline-none focus:border-sky-500"
         />
+        <p id="comunicado-titulo-ayuda" className="-mt-1 text-[12.5px] text-slate-600">
+          Llega como aviso al celular: no pongas nombres ni lesiones.
+        </p>
         <textarea
           value={mensaje}
           onChange={(e) => setMensaje(e.target.value)}
