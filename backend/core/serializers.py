@@ -6,6 +6,7 @@ from rest_framework import serializers
 from .ingreso import persona_es_admin
 from .avisos import direccion_valida
 from .models import (
+    Citacion,
     Actividad,
     Division,
     Equipo,
@@ -101,7 +102,18 @@ class PersonaSerializer(serializers.ModelSerializer):
         return integrante.usuario.first_name or integrante.usuario.nombre
 
 
-class PersonaDelPlantelSerializer(PersonaSerializer):
+class ConPuestosSerializer(PersonaSerializer):
+    puestos = serializers.SerializerMethodField()
+
+    class Meta(PersonaSerializer.Meta):
+        fields = PersonaSerializer.Meta.fields + ('puestos',)
+
+    def get_puestos(self, integrante):
+        opciones = puestos_de(integrante.division.deporte.nombre)
+        return [{'clave': p, 'nombre': opciones.get(p, p)} for p in integrante.puestos]
+
+
+class PersonaDelPlantelSerializer(ConPuestosSerializer):
     """Una fila del plantel, con lo que ve cualquiera de la división. A quien está a cargo le
     suma quién no entró todavía y a quién le puede dar el link.
 
@@ -110,7 +122,6 @@ class PersonaDelPlantelSerializer(PersonaSerializer):
 
     equipo = EquipoSerializer(read_only=True)
     funcion_nombre = serializers.CharField(source='get_funcion_display', read_only=True)
-    puestos = serializers.SerializerMethodField()
     es_propia = serializers.SerializerMethodField()
     tiene_cuenta = serializers.SerializerMethodField()
     puede_dar_link = serializers.SerializerMethodField()
@@ -127,10 +138,6 @@ class PersonaDelPlantelSerializer(PersonaSerializer):
         if not self.context['a_cargo']:
             del datos['tiene_cuenta'], datos['puede_dar_link']
         return datos
-
-    def get_puestos(self, integrante):
-        opciones = puestos_de(integrante.division.deporte.nombre)
-        return [{'clave': p, 'nombre': opciones.get(p, p)} for p in integrante.puestos]
 
     def get_es_propia(self, integrante):
         return integrante.usuario_id == self.context['usuario_id']
@@ -274,6 +281,33 @@ class ConReglasDelModeloSerializer(serializers.ModelSerializer):
         return attrs | {campo: getattr(objeto, campo) for campo in self.ajusta}
 
 
+class CitacionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Citacion
+        fields = ('hora', 'lugar', 'notas')
+
+
+class GuardarCitacionSerializer(CitacionSerializer):
+    """integrantes: los ids del plantel. En el contexto va la división."""
+
+    integrantes = serializers.PrimaryKeyRelatedField(queryset=Integrante.objects.none(), many=True)
+
+    class Meta(CitacionSerializer.Meta):
+        fields = CitacionSerializer.Meta.fields + ('integrantes',)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['integrantes'].child_relation.queryset = self.context['jugadores']
+
+
+class JugadorCitableSerializer(ConPuestosSerializer):
+    citado = serializers.BooleanField(read_only=True)
+    va = serializers.BooleanField(read_only=True, allow_null=True)
+
+    class Meta(ConPuestosSerializer.Meta):
+        fields = ConPuestosSerializer.Meta.fields + ('citado', 'va')
+
+
 class PartidoSerializer(ConReglasDelModeloSerializer):
     ajusta = ('puntos_propios', 'puntos_rival')
 
@@ -286,13 +320,20 @@ class PartidoSerializer(ConReglasDelModeloSerializer):
         queryset=Equipo.objects.all(), source='equipo', write_only=True,
         required=False, allow_null=True,
     )
+    mi_citacion = serializers.SerializerMethodField()
 
     class Meta:
         model = Partido
         fields = (
             'id', 'division', 'division_id', 'equipo', 'equipo_id', 'rival', 'es_local', 'fecha',
-            'hora', 'lugar', 'torneo', 'estado', 'puntos_propios', 'puntos_rival',
+            'hora', 'lugar', 'torneo', 'estado', 'puntos_propios', 'puntos_rival', 'mi_citacion',
         )
+
+    def get_mi_citacion(self, partido):
+        """Si quien mira está citado, cuándo se juntan y qué contestó. Lo trae partidos_para."""
+        citacion = getattr(partido, 'citacion', None)
+        propia = getattr(citacion, 'propia', None)
+        return {**CitacionSerializer(citacion).data, 'va': propia[0].va} if propia else None
 
 
 class FiltroPartidosSerializer(serializers.Serializer):
@@ -366,6 +407,11 @@ class JugadorQueRespondeSerializer(PersonaSerializer):
 
     class Meta(PersonaSerializer.Meta):
         fields = PersonaSerializer.Meta.fields + ('va',)
+
+
+class RepetirSerializer(serializers.Serializer):
+    division = serializers.PrimaryKeyRelatedField(queryset=Division.objects.all())
+    confirmar = serializers.BooleanField(default=False)
 
 
 class ConfirmacionSerializer(serializers.Serializer):

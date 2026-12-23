@@ -6,12 +6,14 @@ from .views import (
     ActividadListCreateView,
     AsistenciaView,
     AvisosView,
+    CitacionView,
     ConfirmarView,
     DivisionListView,
     ElegirPasswordView,
     FichaView,
     FixturePlanillaView,
     HealthView,
+    MiCitacionView,
     IngresoView,
     LinkDeIngresoView,
     MaterialDetailView,
@@ -24,6 +26,7 @@ from .views import (
     PerfilView,
     PlantelPlanillaView,
     PlantelView,
+    RepetirSemanaView,
 )
 
 urlpatterns = [
@@ -37,7 +40,10 @@ urlpatterns = [
     path('noticias/', NoticiaListCreateView.as_view(), name='noticias'),
     path('partidos/', PartidoListCreateView.as_view(), name='partidos'),
     path('partidos/<int:pk>/', PartidoDetailView.as_view(), name='partido_detail'),
+    path('partidos/<int:pk>/citacion/', CitacionView.as_view(), name='citacion'),
+    path('partidos/<int:pk>/citacion/mia/', MiCitacionView.as_view(), name='mi_citacion'),
     path('actividades/', ActividadListCreateView.as_view(), name='actividades'),
+    path('actividades/repetir/', RepetirSemanaView.as_view(), name='repetir_semana'),
     path('actividades/<int:pk>/', ActividadDetailView.as_view(), name='actividad_detail'),
     path('actividades/<int:pk>/asistencia/', AsistenciaView.as_view(), name='asistencia'),
     path('actividades/<int:pk>/confirmar/', ConfirmarView.as_view(), name='confirmar'),

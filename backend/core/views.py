@@ -1,7 +1,8 @@
 import os
 from copy import copy
 
-from django.db.models import Count, Exists, OuterRef, Subquery
+from django.db import transaction
+from django.db.models import Count, Exists, OuterRef, Prefetch, Subquery
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -17,6 +18,8 @@ from . import avisos, importacion_fixture, importacion_plantel, ingreso
 from .models import (
     Actividad,
     Asistencia,
+    Citacion,
+    Citado,
     Division,
     Integrante,
     Material,
@@ -26,11 +29,13 @@ from .models import (
     Suscripcion,
     Usuario,
 )
+from .entrenamientos import lunes_de, repetir_semana
 from .permissions import EsAdmin, EsAdminOSoloLectura
 from .reglas import (
     division_para_publicar,
     puede_dar_link,
     validar_borrado,
+    validar_citacion,
     validar_a_cargo,
     validar_confirmacion,
     validar_limite_diario,
@@ -39,6 +44,7 @@ from .reglas import (
 )
 from .serializers import (
     ActividadSerializer,
+    CitacionSerializer,
     ConfirmacionSerializer,
     DivisionParaCargarSerializer,
     EditarFichaSerializer,
@@ -48,7 +54,9 @@ from .serializers import (
     FiltroDivisionSerializer,
     FiltroPartidosSerializer,
     ImportacionSerializer,
+    GuardarCitacionSerializer,
     IngresoSerializer,
+    JugadorCitableSerializer,
     JugadorQueRespondeSerializer,
     MaterialSerializer,
     MensajeDivisionSerializer,
@@ -56,6 +64,7 @@ from .serializers import (
     PartidoSerializer,
     PerfilSerializer,
     PersonaDelPlantelSerializer,
+    RepetirSerializer,
     RespuestaSerializer,
     SuscripcionSerializer,
 )
@@ -172,6 +181,16 @@ class CambiaElCuerpoTecnicoMixin:
         instance.delete()
 
 
+def partidos_para(usuario):
+    """Los partidos con la citación de quien mira, si lo citaron."""
+    propia = Prefetch(
+        'citacion__citados', Citado.objects.filter(integrante__usuario=usuario), to_attr='propia'
+    )
+    return Partido.objects.select_related(
+        'division__deporte', 'division__nivel', 'equipo', 'citacion'
+    ).prefetch_related(propia)
+
+
 class PartidoListCreateView(generics.ListCreateAPIView):
     """El fixture del club: lo ve cualquiera que entre a la app.
 
@@ -181,12 +200,11 @@ class PartidoListCreateView(generics.ListCreateAPIView):
 
     serializer_class = PartidoSerializer
     permission_classes = [permissions.IsAuthenticated]
-    queryset = Partido.objects.select_related('division__deporte', 'division__nivel', 'equipo')
 
     def get_queryset(self):
         filtro = FiltroPartidosSerializer(data=self.request.query_params)
         filtro.is_valid(raise_exception=True)
-        partidos = super().get_queryset()
+        partidos = partidos_para(self.request.user)
         if desde := filtro.validated_data.get('desde'):
             partidos = partidos.filter(fecha__gte=desde)
         if hasta := filtro.validated_data.get('hasta'):
@@ -203,14 +221,87 @@ class PartidoListCreateView(generics.ListCreateAPIView):
 class PartidoDetailView(CambiaElCuerpoTecnicoMixin, generics.RetrieveUpdateDestroyAPIView):
     serializer_class = PartidoSerializer
     permission_classes = [permissions.IsAuthenticated]
-    queryset = Partido.objects.select_related('division__deporte', 'division__nivel', 'equipo')
+
+    def get_queryset(self):
+        return partidos_para(self.request.user)
 
     def perform_update(self, serializer):
         antes = copy(serializer.instance)
         super().perform_update(serializer)
-        avisos.avisar_partido(
-            self.request.user, serializer.instance, antes, timezone.localdate()
+        partido = serializer.instance
+        citacion = Citacion.objects.filter(partido=partido)
+        if partido.division_id != antes.division_id:
+            citacion.delete()  # eran jugadores de otra división
+        elif partido.fecha != antes.fecha:
+            Citado.objects.filter(citacion__in=citacion).update(va=None)  # hay que volver a preguntar
+        avisos.avisar_partido(self.request.user, partido, antes, timezone.localdate())
+        serializer.instance = self.get_object()
+
+
+class CitacionView(APIView):
+    """La citación de un partido, para el cuerpo técnico: todo el plantel, con quién está citado y
+    qué contestó. PUT la guarda entera; sin nadie, la borra."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        self.partido = get_object_or_404(
+            Partido.objects.select_related('division', 'citacion'), pk=kwargs['pk']
         )
+        validar_carga(request.user, self.partido.division)
+
+    def jugadores(self):
+        return self.partido.division.integrantes.filter(
+            funcion=Integrante.Funcion.JUGADOR, usuario__is_active=True
+        ).select_related('usuario', 'division__deporte')
+
+    def get(self, request, pk):
+        suya = Citado.objects.filter(citacion__partido=pk, integrante=OuterRef('pk'))
+        jugadores = self.jugadores().annotate(citado=Exists(suya), va=Subquery(suya.values('va')))
+        citacion = Citacion.objects.filter(partido=pk).first()
+        return Response({
+            **CitacionSerializer(citacion or Citacion()).data,
+            'jugadores': JugadorCitableSerializer(jugadores, many=True).data,
+        })
+
+    @transaction.atomic
+    def put(self, request, pk):
+        validar_citacion(self.partido, timezone.localdate())
+        pedido = GuardarCitacionSerializer(data=request.data, context={'jugadores': self.jugadores()})
+        pedido.is_valid(raise_exception=True)
+        datos = pedido.validated_data
+        elegidos = {i.pk: i for i in datos.pop('integrantes')}
+        antes = Citacion.objects.filter(partido=pk).first()
+        if not elegidos:
+            Citacion.objects.filter(partido=pk).delete()
+            return self.get(request, pk)
+        citacion, _ = Citacion.objects.update_or_create(partido=self.partido, defaults=datos)
+        citacion.citados.exclude(integrante__in=elegidos).delete()
+        estaban = set(citacion.citados.values_list('integrante', flat=True))
+        nuevos = [i for clave, i in elegidos.items() if clave not in estaban]
+        Citado.objects.bulk_create([Citado(citacion=citacion, integrante=i) for i in nuevos])
+        siguen = [i for clave, i in elegidos.items() if clave in estaban]
+        avisos.avisar_citacion(request.user, citacion, antes, nuevos, siguen)
+        return self.get(request, pk)
+
+
+class MiCitacionView(APIView):
+    """El citado contesta si va."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, pk):
+        citado = get_object_or_404(
+            Citado.objects.select_related('citacion__partido'),
+            citacion__partido=pk, integrante__usuario=request.user,
+        )
+        validar_citacion(citado.citacion.partido, timezone.localdate())
+        respuesta = RespuestaSerializer(data=request.data)
+        respuesta.is_valid(raise_exception=True)
+        citado.va = respuesta.validated_data['va']
+        citado.save(update_fields=['va'])
+        return Response(PartidoSerializer(partidos_para(request.user).get(pk=pk)).data)
 
 
 def actividades_para(usuario):
@@ -282,6 +373,33 @@ class ActividadDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, ge
             # «Voy el martes» no es «voy el jueves»: con otro día, hay que volver a preguntar.
             serializer.instance.asistencias.all().delete()
             serializer.instance = self.get_object()
+
+
+class RepetirSemanaView(APIView):
+    """Copia los entrenamientos de la última semana cargada a la siguiente. Sin confirmar, solo
+    muestra cómo quedarían."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request):
+        pedido = RepetirSerializer(data=request.data)
+        pedido.is_valid(raise_exception=True)
+        division = pedido.validated_data['division']
+        validar_carga(request.user, division)
+        # De a uno por división: con dos toques seguidos se copiaría dos veces.
+        Division.objects.select_for_update().get(pk=division.pk)
+        cargados = division.actividades.filter(tipo=Actividad.Tipo.ENTRENAMIENTO)
+        ultimo = cargados.order_by('fecha').last()
+        semana = list(cargados.filter(fecha__gte=lunes_de(ultimo.fecha))) if ultimo else []
+        nuevos = [
+            Actividad(division=division, creado_por=request.user, **datos)
+            for datos in repetir_semana(semana, timezone.localdate())
+        ]
+        if pedido.validated_data['confirmar'] and nuevos:
+            Actividad.objects.bulk_create(nuevos)
+            avisos.avisar_semana(request.user, division, nuevos)
+        return Response(ActividadSerializer(nuevos, many=True).data)
 
 
 class ConfirmarView(APIView):

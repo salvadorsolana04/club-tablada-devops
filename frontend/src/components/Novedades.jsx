@@ -6,6 +6,7 @@ import Actividades from './Actividades'
 import BotonesCrear from './BotonesCrear'
 import FormActividad from './FormActividad'
 import FormComunicado from './FormComunicado'
+import RepetirSemana from './RepetirSemana'
 
 const PUBLICAR = [
   ['entrenamiento', 'Entrenamiento', Dumbbell],
@@ -62,7 +63,10 @@ export default function Novedades({ divisionId, esStaff, usuario }) {
   return (
     <div>
       {esStaff && !creando && (
-        <BotonesCrear nombre="Publicar en la división" opciones={PUBLICAR} alElegir={setCreando} />
+        <>
+          <BotonesCrear nombre="Publicar en la división" opciones={PUBLICAR} alElegir={setCreando} />
+          <RepetirSemana divisionId={divisionId} alTerminar={actualizar} />
+        </>
       )}
       {creando && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

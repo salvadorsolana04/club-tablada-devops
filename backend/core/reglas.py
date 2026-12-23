@@ -63,6 +63,11 @@ def validar_respuesta(es_jugador, actividad, hoy):
         raise ValidationError({'detail': 'Ya pasó: no se puede cambiar la respuesta.'})
 
 
+def validar_citacion(partido, hoy):
+    if partido.estado != 'programado' or partido.fecha < hoy:
+        raise ValidationError({'detail': 'La citación es para un partido por jugarse.'})
+
+
 def validar_confirmacion(actividad, hoy):
     """Decir que se hace vale el mismo día: antes, todavía puede llover."""
     if actividad.fecha != hoy:

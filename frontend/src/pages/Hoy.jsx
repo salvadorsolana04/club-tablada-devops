@@ -51,7 +51,7 @@ export default function Hoy() {
       return (
         <div key={clave}>
           <p className="mb-1.5 text-[13px] font-semibold text-slate-700">{cuandoEs(dato.fecha, hoy)}</p>
-          <PartidoCard partido={dato} hoy={hoy} />
+          <PartidoCard partido={dato} hoy={hoy} aCargo={puedeCargar(usuario, dato.division.id)} />
         </div>
       )
     }

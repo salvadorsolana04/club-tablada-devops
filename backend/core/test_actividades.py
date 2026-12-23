@@ -1,6 +1,6 @@
 """Entrenamientos y eventos de una división: el plan, sus reglas y quién carga y ve."""
 
-from datetime import time, timedelta
+from datetime import date, time, timedelta
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .entrenamientos import MAX_EJERCICIOS, limpiar_plan
+from .entrenamientos import MAX_EJERCICIOS, limpiar_plan, repetir_semana
 from .models import Actividad, Division, Integrante, Usuario
 
 # ---- El plan (sin base de datos) ----
@@ -294,3 +294,43 @@ def test_antes_no_se_confirma_y_si_cambia_la_hora_deja_de_estar_confirmada(entre
     detalle = reverse('actividad_detail', args=[actividad.id])
     assert entrenador.patch(detalle, {'notas': 'x'}, format='json').data['confirmada'] is not None
     assert entrenador.patch(detalle, {'hora_cancha': '21:00'}, format='json').data['confirmada'] is None
+
+
+# ---- Repetir la semana ----
+
+MARTES, JUEVES = date(2027, 3, 9), date(2027, 3, 11)
+SEMANA = [
+    Actividad(fecha=date(2027, 3, 4), hora_cancha=time(18)),  # de la semana anterior: no se copia
+    Actividad(fecha=MARTES, hora_cancha=time(20, 30), plan_cancha=[{'ejercicio': 'Scrum'}]),
+    Actividad(fecha=JUEVES, hora_gimnasio=time(19), suspendida=True, lugar='Club'),
+]
+
+
+@pytest.mark.parametrize('hoy, dias', [
+    (JUEVES, [date(2027, 3, 16), date(2027, 3, 18)]),  # la que sigue
+    (date(2027, 3, 12), [date(2027, 3, 16), date(2027, 3, 18)]),
+    (date(2027, 3, 31), [date(2027, 4, 1)]),  # hubo un receso: esta semana, lo que queda
+])
+def test_se_copia_la_ultima_semana_a_la_que_sigue(hoy, dias):
+    copia = repetir_semana(SEMANA, hoy)
+    assert [c['fecha'] for c in copia] == dias
+    assert copia[-1]['hora_gimnasio'] == time(19) and copia[-1]['lugar'] == 'Club'
+    assert not any('plan_cancha' in c or 'suspendida' in c for c in copia)
+
+
+def test_primero_se_ve_y_despues_se_confirma(entrenador, m16):
+    pedido = {'division': m16.id}
+    assert entrenador.post(reverse('repetir_semana'), pedido).data == []
+    crear(entrenador, m16, fecha=en_dias(1), plan_cancha=[{'ejercicio': 'Scrum'}])
+    previa = entrenador.post(reverse('repetir_semana'), pedido).data
+    assert [(p['fecha'], p['plan_cancha']) for p in previa] == [(en_dias(8), [])]
+    assert Actividad.objects.count() == 1
+    entrenador.post(reverse('repetir_semana'), {**pedido, 'confirmar': True})
+    assert sorted(str(f) for f in Actividad.objects.values_list('fecha', flat=True)) == [
+        str(en_dias(1)), str(en_dias(8)),
+    ]
+
+
+def test_repetir_es_del_cuerpo_tecnico_de_esa_division(m16, m17):
+    for api in (cliente('tomas', m16), cliente('luis', m17, 'entrenador')):
+        assert api.post(reverse('repetir_semana'), {'division': m16.id}).status_code == 403

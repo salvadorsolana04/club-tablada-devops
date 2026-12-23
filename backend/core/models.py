@@ -261,6 +261,36 @@ class Partido(models.Model):
         return f'{self.division} vs {self.rival} ({self.fecha})'
 
 
+class Citacion(models.Model):
+    """A quiénes convoca el cuerpo técnico para un partido, y a qué hora se juntan. Cada uno ve si
+    está citado; la lista entera, solo el cuerpo técnico."""
+
+    partido = models.OneToOneField(Partido, on_delete=models.CASCADE, related_name='citacion')
+    hora = models.TimeField(blank=True, null=True)  # la del encuentro, no la del partido
+    lugar = models.CharField(max_length=150, blank=True)
+    notas = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        verbose_name_plural = 'citaciones'
+
+    def __str__(self):
+        return f'Citación · {self.partido}'
+
+
+class Citado(models.Model):
+    citacion = models.ForeignKey(Citacion, on_delete=models.CASCADE, related_name='citados')
+    integrante = models.ForeignKey(Integrante, on_delete=models.CASCADE, related_name='citaciones')
+    va = models.BooleanField(blank=True, null=True)  # vacío: todavía no contestó
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['citacion', 'integrante'], name='un_citado_por_partido')
+        ]
+
+    def __str__(self):
+        return f'{self.integrante.usuario} · {self.citacion}'
+
+
 def limpiar(objeto, **funciones):
     """Pasa cada campo JSON por la función que valida su forma. El error queda en ese campo."""
     for campo, funcion in funciones.items():

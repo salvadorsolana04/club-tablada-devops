@@ -3,6 +3,8 @@ from django.contrib.auth.admin import UserAdmin
 
 from .models import (
     Actividad,
+    Citacion,
+    Citado,
     Deporte,
     Division,
     Equipo,
@@ -104,6 +106,19 @@ class PartidoAdmin(admin.ModelAdmin):
     search_fields = ('rival', 'torneo')
     autocomplete_fields = ('division',)
     date_hierarchy = 'fecha'
+
+
+class CitadoInline(admin.TabularInline):
+    model = Citado
+    extra = 0
+    autocomplete_fields = ('integrante',)
+
+
+@admin.register(Citacion)
+class CitacionAdmin(admin.ModelAdmin):
+    list_display = ('partido', 'hora', 'lugar')
+    autocomplete_fields = ('partido',)
+    inlines = (CitadoInline,)
 
 
 @admin.register(Actividad)

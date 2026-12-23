@@ -136,6 +136,7 @@ export default function Fixture() {
               key={p.id}
               partido={p}
               hoy={hoy}
+              aCargo={puedeCargar(usuario, p.division.id)}
               alEditar={puedeCargar(usuario, p.division.id) ? (x) => abrir('partido', x) : null}
             />
           ))}

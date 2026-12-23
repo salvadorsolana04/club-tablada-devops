@@ -28,6 +28,10 @@ Las decisiones que tomó el usuario están en `CLAUDE.md`.
 | 23/12/2026 | «Se hace / Se suspendió» se puede tocar solo el mismo día, y suspender pide confirmarlo | Antes todavía puede llover, y un toque sin querer le avisa a toda la división |
 | 23/12/2026 | El panel de Django no se mide en Sentry (sus errores sí se informan) | Cada pantalla mandaba el nombre o el DNI de quien mostraba |
 | 23/12/2026 | A quien no tiene nombre cargado los demás lo ven como «Sin nombre» | Se veía su usuario, que es el DNI |
+| 23/12/2026 | Cada jugador ve si está citado para un partido; la lista entera, solo el cuerpo técnico. No se marca titular ni suplente | A un chico que no fue citado no se lo muestra delante de todos |
+| 23/12/2026 | Al citado se le avisa; a quien se saca de la lista, no | Eso se habla en persona |
+| 23/12/2026 | «Compartir» manda solo rival, día, hora y lugar | Lo que sale de la app no nombra a nadie |
+| 23/12/2026 | «Repetir la semana» copia días, horas, lugar y hielo, pero no los planes, las notas ni el link | El plan cambia todas las semanas, y uno viejo confunde |
 
 ## Espera una respuesta del usuario o del club
 
@@ -42,11 +46,10 @@ Las decisiones que tomó el usuario están en `CLAUDE.md`.
 
 En este orden. Si algo de la lista se hace, pasa a la tabla de decisiones.
 
-1. **Repetir la semana**: copiar los entrenamientos de la semana anterior, con vista previa.
-2. **Citación del partido**: el cuerpo técnico elige del plantel a los citados y pone hora y lugar; el
-   jugador ve «Estás citado» y confirma. Sin lista de los no citados.
-3. **Cómo llego**: mapa de la cancha y botón para compartir el partido.
-4. **En tu calendario**: suscribirse a los partidos y entrenamientos desde el calendario del celular.
-5. **El año del club**: un resumen de la temporada para imprimir.
+1. **En tu calendario**: suscribirse a los partidos y entrenamientos desde el calendario del celular.
+2. **El año del club**: un resumen de la temporada para imprimir.
+3. **Que los entrenadores carguen su plantel**: hoy lo sube solo el admin.
+4. **Fotos en los comunicados y noticias**: se pierden en cada despliegue, porque Render no guarda
+   archivos. Hay que elegir dónde guardarlas.
 
 Descartado: premios o rachas de asistencia, porque exponen al que no puede ir.

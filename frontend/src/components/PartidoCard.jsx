@@ -1,5 +1,9 @@
-import { MapPin, Pencil } from 'lucide-react'
+import { ClipboardCheck, MapPin, Navigation, Pencil, Share2 } from 'lucide-react'
+import { useState } from 'react'
+import { comoLlegar, porJugarse, textoParaCompartir } from '../lib/citacion'
 import { equiposDe, grupoDe, situacionDe } from '../lib/partidos'
+import FormCitacion from './FormCitacion'
+import MiCitacion from './MiCitacion'
 
 const TONO = {
   hora: 'bg-sky-100 text-sky-800',
@@ -8,7 +12,14 @@ const TONO = {
   neutro: 'bg-slate-100 text-slate-700',
 }
 
-export default function PartidoCard({ partido, hoy, alEditar }) {
+const ACCION =
+  'flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12.5px] font-semibold text-sky-700 transition hover:bg-sky-50'
+
+// aCargo: si quien mira es cuerpo técnico de esa división; arma la citación.
+export default function PartidoCard({ partido, hoy, alEditar, aCargo }) {
+  const [citando, setCitando] = useState(false)
+  const viene = porJugarse(partido, hoy)
+  const mapa = comoLlegar(partido)
   const situacion = situacionDe(partido, hoy)
   const jugado = partido.estado === 'jugado'
 
@@ -61,6 +72,40 @@ export default function PartidoCard({ partido, hoy, alEditar }) {
           </button>
         )}
       </div>
+
+      {partido.mi_citacion && <MiCitacion partido={partido} hoy={hoy} />}
+
+      {viene && (
+        <div className="-mb-1.5 mt-2.5 flex flex-wrap gap-x-1.5 border-t border-slate-100 pt-1.5">
+          {aCargo && (
+            <button type="button" onClick={() => setCitando(!citando)} aria-expanded={citando} className={ACCION}>
+              <ClipboardCheck size={14} strokeWidth={2.2} />
+              Citación
+            </button>
+          )}
+          {mapa && (
+            <a href={mapa} target="_blank" rel="noreferrer" className={ACCION}>
+              <Navigation size={14} strokeWidth={2.2} />
+              Cómo llego
+            </a>
+          )}
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(textoParaCompartir(partido, hoy))}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Compartir por WhatsApp el partido contra ${partido.rival}`}
+            className={ACCION}
+          >
+            <Share2 size={14} strokeWidth={2.2} />
+            Compartir
+          </a>
+        </div>
+      )}
+      {citando && (
+        <div className="mt-3 border-t border-slate-100 pt-3.5">
+          <FormCitacion partido={partido} />
+        </div>
+      )}
     </article>
   )
 }

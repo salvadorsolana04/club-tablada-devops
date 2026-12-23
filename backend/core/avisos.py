@@ -103,6 +103,13 @@ def avisar_actividad(autor, actividad, antes, hoy):
     )
 
 
+def avisar_semana(autor, division, entrenamientos):
+    dias = '; '.join(_cuando(e) for e in entrenamientos)
+    avisar(
+        autor, division, 'Los próximos entrenamientos', dias.capitalize(), f'semana-{division.pk}'
+    )
+
+
 def avisar_partido(autor, partido, antes, hoy):
     equipo = f' ({partido.equipo.nombre})' if partido.equipo else ''
     avisar(
@@ -111,8 +118,26 @@ def avisar_partido(autor, partido, antes, hoy):
     )
 
 
-def avisar(autor, division, titulo, texto, clave, url=None):
-    """Le avisa a toda la división, menos a quien lo publicó.
+def _encuentro(citacion):
+    hora = f'{citacion.hora:%H:%M}' if citacion.hora else ''
+    return ', '.join(filter(None, [hora, citacion.lugar])) or 'a confirmar'
+
+
+def avisar_citacion(autor, citacion, antes, nuevos, siguen):
+    """A los recién citados, y a los que ya estaban si cambió dónde o cuándo se juntan. A quien
+    se saca de la lista no se le manda nada: eso se habla."""
+    partido = citacion.partido
+    clave, url = f'citacion-{partido.pk}', '/fixture'
+    texto = f'Contra {partido.rival}, {_dia(partido.fecha)}. Encuentro: {_encuentro(citacion)}.'
+    avisar(autor, partido.division, 'Estás citado', texto, clave, url, solo=nuevos)
+    if antes and _encuentro(antes) != _encuentro(citacion):
+        texto = f'Contra {partido.rival}. Ahora el encuentro es: {_encuentro(citacion)}.'
+        avisar(autor, partido.division, 'Cambió la citación', texto, clave, url, solo=siguen)
+
+
+def avisar(autor, division, titulo, texto, clave, url=None, solo=None):
+    """Le avisa a la división, menos a quien lo publicó. solo: los integrantes que hay que avisar,
+    si no son todos.
 
     clave: un aviso con la misma clave reemplaza al anterior, así no se amontonan.
     Se manda después de guardar y aparte: quien publica no espera, y si falla no pierde nada.
@@ -123,9 +148,10 @@ def avisar(autor, division, titulo, texto, clave, url=None):
         'titulo': f'{division.nombre_completo} · {titulo}', 'texto': texto, 'clave': clave,
         'url': url or f'/division?division={division.pk}',
     })
+    integrantes = division.integrantes.all() if solo is None else solo
     suscripciones = Suscripcion.objects.filter(
-        usuario__is_active=True, usuario__integraciones__division=division
-    ).exclude(usuario=autor).distinct()
+        usuario__is_active=True, usuario__in=[i.usuario_id for i in integrantes]
+    ).exclude(usuario=autor)
 
     def despues_de_guardar():
         if destinos := list(suscripciones):

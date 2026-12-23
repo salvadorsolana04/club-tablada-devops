@@ -5,6 +5,8 @@ En la cancha importan los minutos, y con ellos la app arma los horarios; en el g
 detalle («4 x 6 al 80%»).
 """
 
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 
 MAX_EJERCICIOS = 40
@@ -31,3 +33,24 @@ def limpiar_plan(plan):
             raise ValidationError(f'Los minutos de «{ejercicio}» van de 1 a {MAX_MINUTOS}.')
         limpio.append({'ejercicio': ejercicio, 'minutos': minutos, 'detalle': detalle})
     return limpio
+
+
+CAMPOS_QUE_SE_REPITEN = ('titulo', 'hora', 'hora_gimnasio', 'hora_cancha', 'lugar', 'hay_hielo')
+
+
+def lunes_de(fecha):
+    return fecha - timedelta(days=fecha.weekday())
+
+
+def repetir_semana(entrenamientos, hoy):
+    """[{'fecha': ..., 'hora_cancha': ...}] para copiar la última semana cargada a la siguiente (o a
+    esta, si la última quedó más atrás). Sin los planes: cambian cada semana."""
+    if not entrenamientos:
+        return []
+    ultima = lunes_de(max(e.fecha for e in entrenamientos))
+    corrimiento = max(ultima + timedelta(weeks=1), lunes_de(hoy)) - ultima
+    return [
+        {'fecha': e.fecha + corrimiento, **{c: getattr(e, c) for c in CAMPOS_QUE_SE_REPITEN}}
+        for e in entrenamientos
+        if lunes_de(e.fecha) == ultima and e.fecha + corrimiento >= hoy
+    ]
