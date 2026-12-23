@@ -323,9 +323,11 @@ class ActividadSerializer(ConReglasDelModeloSerializer):
 
 
 class PartidoResumenSerializer(serializers.ModelSerializer):
+    equipo = EquipoSerializer(read_only=True)
+
     class Meta:
         model = Partido
-        fields = ('id', 'rival', 'fecha', 'es_local')
+        fields = ('id', 'rival', 'equipo', 'fecha', 'es_local')
 
 
 class MaterialSerializer(ConReglasDelModeloSerializer):

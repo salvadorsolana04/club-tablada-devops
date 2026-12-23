@@ -133,6 +133,10 @@ def test_avisa_si_un_partido_nuevo_parece_uno_ya_cargado_en_otra_fecha(entrenado
     movido = (date(2099, 3, 21), None, 'tala', 'Local')
     fila = subir(entrenador, m15, excel(movido)).data['filas'][0]
     assert (fila['accion'], fila['otra_fecha']) == ('nuevo', date(2099, 3, 14))
+    # Uno que ya pasó, sin el resultado cargado, no es el mismo.
+    m15.partidos.update(fecha=date(2026, 3, 14))
+    assert subir(entrenador, m15, excel(movido)).data['filas'][0]['otra_fecha'] is None
+    m15.partidos.update(fecha=date(2099, 3, 14))
     # Con los dos en la planilla son ida y vuelta: no hay nada que avisar.
     ida_y_vuelta = subir(entrenador, m15, excel(TALA, movido)).data['filas']
     assert not any(f.get('otra_fecha') for f in ida_y_vuelta)

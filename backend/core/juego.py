@@ -42,7 +42,8 @@ def limpiar_numeros(filas):
         raise ValidationError(f'Son más de {MAX_NUMEROS} filas de números.')
     limpias = []
     for numero, fila in enumerate(filas, start=1):
-        limpia = {c: str(fila.get(c) or '').strip() for c in ('nombre', 'propio', 'rival')}
+        celdas = {c: fila.get(c) for c in ('nombre', 'propio', 'rival')}
+        limpia = {c: '' if valor is None else str(valor).strip() for c, valor in celdas.items()}
         if not limpia['nombre']:
             raise ValidationError(f'A la fila {numero} de los números le falta el nombre.')
         if len(limpia['nombre']) > 60 or len(limpia['propio']) > 20 or len(limpia['rival']) > 20:

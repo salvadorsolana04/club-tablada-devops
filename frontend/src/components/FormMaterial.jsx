@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../api/axios'
-import { TIPOS, formularioDeMaterial, guardarMaterial } from '../lib/juego'
+import { TIPOS, formularioDeMaterial, guardarMaterial, rivalDe } from '../lib/juego'
 import { aIso, nombreDia } from '../lib/partidos'
 import { motivoDelError } from '../lib/planillas'
 import Campo from './Campo'
@@ -74,7 +74,7 @@ export default function FormMaterial({ material, tipo, division, alTerminar, alC
           <option value="">Para todo el año</option>
           {partidos.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.rival} · {nombreDia(p.fecha, hoy)}
+              {rivalDe(p)} · {nombreDia(p.fecha, hoy)}
             </option>
           ))}
         </select>

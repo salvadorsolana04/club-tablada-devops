@@ -89,8 +89,8 @@ def test_el_analisis_se_puede_atar_a_un_partido_de_la_division(entrenador, m16, 
 def test_no_se_guarda_vacio_y_se_puede_editar_y_borrar(entrenador, m16):  # noqa: F811
     assert crear(entrenador, m16, texto='').status_code == 400
     url = reverse('material_detail', args=[crear(entrenador, m16).data['id']])
-    cambio = entrenador.patch(url, {'numeros': [{'nombre': 'Tackles', 'propio': 98}]}, format='json')
-    assert cambio.data['numeros'][0]['propio'] == '98'
+    cambio = entrenador.patch(url, {'numeros': [{'nombre': 'Tackles', 'propio': 98, 'rival': 0}]}, format='json')
+    assert cambio.data['numeros'] == [{'nombre': 'Tackles', 'propio': '98', 'rival': '0'}]
     assert entrenador.delete(url).status_code == 204
     assert not Material.objects.exists()
 

@@ -14,6 +14,7 @@ it.each([
   ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3', YT],
   ['https://m.youtube.com/shorts/dQw4w9WgXcQ', YT],
   ['https://drive.google.com/file/d/1a_B-c/view?usp=sharing', 'https://drive.google.com/file/d/1a_B-c/preview'],
+  ['https://drive.google.com/file/u/1/d/1aBc/view', 'https://drive.google.com/file/d/1aBc/preview'],
   ['https://drive.google.com/drive/folders/1abc', null],
   ['https://youtube.com.otro.test/watch?v=dQw4w9WgXcQ', null], // parece YouTube y no lo es
   ['https://www.youtube.com/watch?v=no-es-un-id-valido', null],
@@ -29,14 +30,14 @@ it('agrupa por partido: el que viene, lo de todo el año y los que pasaron', () 
     { id: 1, partido: partido(8, '2027-03-01') },
     { id: 2, partido: null },
     { id: 3, partido: partido(9, '2027-03-20') },
-    { id: 4, partido: partido(7, '2027-03-14') },
+    { id: 4, partido: { ...partido(7, '2027-03-14'), equipo: { id: 1, nombre: 'B' } } },
     { id: 5, partido: partido(9, '2027-03-20') },
     { id: 6, partido: partido(6, '2027-03-07') },
   ]
   expect(
     agruparMaterial(lista, '2027-03-14').map((g) => [g.titulo, g.detalle, g.materiales.map((m) => m.id)]),
   ).toEqual([
-    ['Contra Rival 7', 'Domingo 14 de marzo', [4]],
+    ['Contra Rival 7 (B)', 'Domingo 14 de marzo', [4]],
     ['Contra Rival 9', 'Sábado 20 de marzo', [3, 5]],
     ['Para todo el año', '', [2]],
     ['Contra Rival 6', 'Domingo 7 de marzo', [6]],

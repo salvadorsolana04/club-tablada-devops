@@ -25,10 +25,15 @@ export function videoEmbebido(link) {
     id = ['shorts', 'embed', 'live'].includes(partes[0]) ? partes[1] : url.searchParams.get('v')
   }
   if (/^[\w-]{11}$/.test(id ?? '')) return `https://www.youtube-nocookie.com/embed/${id}`
-  if (sitio === 'drive.google.com' && partes[0] === 'file' && /^[\w-]+$/.test(partes[2] ?? '')) {
-    return `https://drive.google.com/file/d/${partes[2]}/preview`
-  }
+  // Con varias cuentas de Google abiertas, el link viene como /file/u/1/d/<id>.
+  const drive = sitio === 'drive.google.com' && url.pathname.match(/^\/file\/(?:u\/\d+\/)?d\/([\w-]+)/)
+  if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`
   return null
+}
+
+// Con el equipo: la A y la B suelen jugar el mismo día contra el mismo club.
+export function rivalDe({ rival, equipo }) {
+  return equipo ? `${rival} (${equipo.nombre})` : rival
 }
 
 // Primero lo de los partidos que vienen (el más cercano arriba), después lo que sirve todo el
@@ -49,7 +54,7 @@ export function agruparMaterial(materiales, hoy) {
     ...con.filter((g) => g.partido.fecha < hoy).sort(porFecha).reverse(),
   ].map(({ partido, materiales: suyos }) => ({
     clave: partido?.id ?? 'anio',
-    titulo: partido ? `Contra ${partido.rival}` : 'Para todo el año',
+    titulo: partido ? `Contra ${rivalDe(partido)}` : 'Para todo el año',
     detalle: partido ? nombreDia(partido.fecha, hoy) : '',
     materiales: suyos,
   }))

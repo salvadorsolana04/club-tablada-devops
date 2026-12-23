@@ -85,6 +85,7 @@ describe('pegar desde el Excel', () => {
   it('reemplaza la fila donde se pegó y deja las otras', () => {
     const plan = [fila('A'), fila(''), fila('Z')]
     expect(pegarEn(plan, 1, 'B\t5\nC\t6', true).map((f) => f.ejercicio)).toEqual(['A', 'B', 'C', 'Z'])
+    expect(pegarEn(plan, 0, '15\n20', true)).toBe(plan) // solo números: no borra la fila
   })
 
   it('subirFila cambia el orden sin tocar el plan original', () => {

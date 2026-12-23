@@ -27,7 +27,10 @@ export default function Juego({ division, esStaff }) {
   useEffect(() => {
     api
       .get('/materiales/', { params: { division: division.id } })
-      .then(({ data }) => setMateriales(data))
+      .then(({ data }) => {
+        setMateriales(data)
+        setError('')
+      })
       .catch((err) => setError(motivoDelError(err, 'No se pudo cargar el material de juego.')))
   }, [division.id, version])
 

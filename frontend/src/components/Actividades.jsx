@@ -22,13 +22,16 @@ export default function Actividades({ divisionId, esStaff, version }) {
   const hoy = aIso(new Date())
 
   useEffect(() => {
-    const pedir = (filtro, guardar) =>
-      api
-        .get('/actividades/', { params: { division: divisionId, ...filtro } })
-        .then(({ data }) => guardar(data))
-        .catch((err) => setError(motivoDelError(err, 'No se pudieron cargar los entrenamientos.')))
-    pedir({}, setProximas)
-    if (verAnteriores) pedir({ anteriores: true }, setAnteriores)
+    const pedir = async (filtro, guardar) => {
+      const { data } = await api.get('/actividades/', { params: { division: divisionId, ...filtro } })
+      guardar(data)
+    }
+    Promise.all([pedir({}, setProximas), verAnteriores && pedir({ anteriores: true }, setAnteriores)])
+      .then(() => setError(''))
+      .catch((err) => {
+        setError(motivoDelError(err, 'No se pudieron cargar los entrenamientos.'))
+        setVerAnteriores(false) // para poder tocar el botón otra vez
+      })
   }, [divisionId, version, cambios, verAnteriores])
 
   const editado = () => {
@@ -56,19 +59,19 @@ export default function Actividades({ divisionId, esStaff, version }) {
       />
     )
 
-  if (error) {
-    return (
-      <p role="alert" className="text-[13px] font-medium text-red-700">
-        {error}
-      </p>
-    )
-  }
+  const aviso = error && (
+    <p role="alert" className="text-[13px] font-medium text-red-700">
+      {error}
+    </p>
+  )
+  if (!proximas && error) return aviso
   if (!proximas) return <p className="text-[13px] text-slate-600">Cargando entrenamientos...</p>
 
   const primera = proximas.find((a) => !a.suspendida)
   const visibles = todas ? proximas : proximas.slice(0, PRIMERAS)
   return (
     <div className="flex flex-col gap-3">
+      {aviso}
       {proximas.length === 0 && (
         <p className="text-[13.5px] text-slate-600">No hay entrenamientos ni eventos cargados.</p>
       )}

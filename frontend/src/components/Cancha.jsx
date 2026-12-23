@@ -94,7 +94,9 @@ export default function Cancha({ deporte, fichas, recorridos = [], elegida, even
               tabIndex: 0,
               role: 'button',
               'aria-label': `Mover ${nombreFicha(ficha)}`,
-              className: 'cursor-grab touch-none outline-none',
+              // En las figuras y no en el grupo: ahí el navegador no le hace caso, y con el dedo se
+              // movería la página en vez de la ficha.
+              className: 'cursor-grab outline-none [&_*]:touch-none',
               ...eventosDe(ficha),
             })}
           />

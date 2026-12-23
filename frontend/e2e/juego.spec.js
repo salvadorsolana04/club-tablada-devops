@@ -9,6 +9,8 @@ const JUGADOR = process.env.E2E_USER_JUGADOR || 'e2e-jugador'
 const PASS_JUGADOR = process.env.E2E_PASSWORD_JUGADOR
 const API = '/api/v1'
 
+test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
 const creados = new Set() // títulos que crea cada test: se borran aunque el test falle
 
 test.afterEach(async ({ request }) => {
@@ -50,12 +52,24 @@ test('el entrenador arma una jugada en la pizarra y el jugador la ve en movimien
   await page.getByRole('button', { name: 'Scrum', exact: true }).click()
   await page.getByRole('button', { name: 'Paso', exact: true }).click()
   const ocho = page.getByRole('button', { name: 'Mover el 8', exact: true })
+  // Con el dedo, como en el celular: con el mouse no se nota si la página se lleva el gesto.
+  await ocho.evaluate((ficha) => ficha.scrollIntoView({ block: 'center', behavior: 'instant' })) // lejos de la barra de abajo
   const antes = await ocho.boundingBox()
-  await ocho.hover()
-  await page.mouse.down()
-  await page.mouse.move(antes.x - 60, antes.y - 60, { steps: 5 })
-  await page.mouse.up()
-  expect((await ocho.boundingBox()).x).toBeLessThan(antes.x - 40)
+  const dedo = await page.context().newCDPSession(page)
+  const tocar = (type, corrido) =>
+    dedo.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints:
+        corrido === undefined
+          ? []
+          : [{ x: antes.x + antes.width / 2 - corrido, y: antes.y + antes.height / 2 - corrido }],
+    })
+  await tocar('touchStart', 0)
+  for (let corrido = 6; corrido <= 60; corrido += 6) await tocar('touchMove', corrido)
+  await tocar('touchEnd')
+  const despues = await ocho.boundingBox()
+  expect(antes.x - despues.x).toBeGreaterThan(50)
+  expect(antes.y - despues.y).toBeGreaterThan(50)
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect(page.getByRole('button', { name: titulo })).toBeVisible()
 

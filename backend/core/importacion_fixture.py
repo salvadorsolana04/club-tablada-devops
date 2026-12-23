@@ -8,6 +8,7 @@ import re
 from datetime import datetime
 
 from django.db import transaction
+from django.utils import timezone
 
 from . import planillas
 from .models import Partido
@@ -103,10 +104,13 @@ def planificar(division, partidos):
     # Los que siguen por jugarse y no están en la planilla: si uno nuevo tiene el mismo rival,
     # puede ser ese partido reprogramado. No se mueve solo, porque también puede ser la revancha.
     en_planilla = {(p['fecha'], normalizar(p['rival']), p['equipo']) for p in partidos}
+    hoy = timezone.localdate()
     sueltos = {
         (rival, equipo): p.fecha
         for (fecha, rival, equipo), p in cargados.items()
-        if p.estado == Partido.Estado.PROGRAMADO and (fecha, rival, equipo) not in en_planilla
+        if p.estado == Partido.Estado.PROGRAMADO
+        and fecha >= hoy  # uno viejo sin resultado ya se jugó
+        and (fecha, rival, equipo) not in en_planilla
     }
     plan = []
     for partido in partidos:

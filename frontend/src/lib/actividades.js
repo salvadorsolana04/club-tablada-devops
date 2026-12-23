@@ -93,7 +93,9 @@ export function filasPegadas(texto, conTiempos) {
 
 // Pone lo pegado en lugar de la fila donde se pegó, sin tocar las demás.
 export function pegarEn(plan, indice, texto, conTiempos) {
-  return [...plan.slice(0, indice), ...filasPegadas(texto, conTiempos), ...plan.slice(indice + 1)]
+  const filas = filasPegadas(texto, conTiempos)
+  if (filas.length === 0) return plan // pegó solo números: no hay qué poner, y no se borra nada
+  return [...plan.slice(0, indice), ...filas, ...plan.slice(indice + 1)]
 }
 
 export function subirFila(plan, indice) {

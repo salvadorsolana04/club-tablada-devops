@@ -9,9 +9,10 @@ const BOTON =
 
 // La jugada en movimiento. t es el momento: 0 el primer paso, 1 el segundo, y en el medio, el camino.
 export default function Pizarra({ pasos, deporte, titulo }) {
-  const [t, setT] = useState(0)
+  const [momento, setT] = useState(0)
   const [andando, setAndando] = useState(false)
   const ultimo = pasos.length - 1
+  const t = Math.min(momento, ultimo) // si la editaron, puede tener menos pasos que antes
 
   useEffect(() => {
     if (!andando) return undefined
@@ -20,9 +21,10 @@ export default function Pizarra({ pasos, deporte, titulo }) {
     const arranque = performance.now() - t * MS_POR_PASO
     let pedido
     const cuadro = (ahora) => {
-      const momento = Math.min((ahora - arranque) / MS_POR_PASO, ultimo)
-      setT(quieto ? Math.floor(momento) : momento)
-      if (momento >= ultimo) setAndando(false)
+      // En un celular lento, el primer cuadro puede venir con una hora anterior al arranque.
+      const lugar = Math.min(Math.max(0, (ahora - arranque) / MS_POR_PASO), ultimo)
+      setT(quieto ? Math.floor(lugar) : lugar)
+      if (lugar >= ultimo) setAndando(false)
       else pedido = requestAnimationFrame(cuadro)
     }
     pedido = requestAnimationFrame(cuadro)

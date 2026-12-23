@@ -314,7 +314,7 @@ class MaterialListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         return Material.objects.filter(
             division=division_pedida(self.request)['division']
-        ).select_related('partido')
+        ).select_related('partido__equipo')
 
     def perform_create(self, serializer):
         validar_carga(self.request.user, serializer.validated_data['division'])
@@ -330,7 +330,7 @@ class MaterialListCreateView(generics.ListCreateAPIView):
 class MaterialDetailView(CambiaElCuerpoTecnicoMixin, generics.UpdateAPIView, generics.DestroyAPIView):
     serializer_class = MaterialSerializer
     permission_classes = [permissions.IsAuthenticated]
-    queryset = Material.objects.select_related('division', 'partido')
+    queryset = Material.objects.select_related('division', 'partido__equipo')
 
 
 class DivisionListView(generics.ListAPIView):
