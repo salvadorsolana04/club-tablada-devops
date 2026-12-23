@@ -20,7 +20,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
-      if (window.location.pathname !== '/login') {
+      // En /ingresar tampoco: quien abre su link con una sesión vieja no la necesita.
+      if (!['/login', '/ingresar'].includes(window.location.pathname)) {
         window.location.href = '/login'
       }
     }

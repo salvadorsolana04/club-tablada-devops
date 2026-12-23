@@ -17,7 +17,7 @@ export default function EditorPlan({ titulo, plan, alCambiar, conTiempos, hora }
     const texto = e.clipboardData.getData('text')
     if (!/[\n\t]/.test(texto.trim())) return
     e.preventDefault()
-    alCambiar(pegarEn(plan, indice, texto))
+    alCambiar(pegarEn(plan, indice, texto, conTiempos))
   }
 
   return (

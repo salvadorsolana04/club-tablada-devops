@@ -53,10 +53,12 @@ def adelante(apps, schema_editor):
             Equipo.objects.get_or_create(division=division, nombre=equipo, defaults={'orden': i})
 
     def division_de(deporte, nombre):
-        division, _ = Division.objects.get_or_create(
-            deporte=deportes[deporte], nombre=nombre, defaults={'orden': 99}
+        nombre = ' '.join(nombre.split()) or 'Sin división'
+        # «m15» y «M15 » son la M15: se escribían a mano.
+        division = Division.objects.filter(deporte=deportes[deporte], nombre__iexact=nombre).first()
+        return division or Division.objects.create(
+            deporte=deportes[deporte], nombre=nombre, orden=99
         )
-        return division
 
     for usuario in Usuario.objects.exclude(deporte__isnull=True).exclude(division__isnull=True):
         if not usuario.deporte or not usuario.division:

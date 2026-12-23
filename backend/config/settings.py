@@ -32,6 +32,9 @@ if SENTRY_DSN:
         # Sin los valores de las variables: en un error al cargar un plantel viajarían a Sentry
         # nombres y DNI, muchos de menores.
         include_local_variables=False,
+        # Ni lo que manda cada pedido: el usuario del login (que es el DNI), el código del link
+        # personal o el motivo de una lesión. Viaja en la traza aunque no haya ningún error.
+        max_request_body_size='never',
         traces_sample_rate=1.0,  # medir todos los pedidos: con el tráfico de la cursada sobra cuota
     )
 

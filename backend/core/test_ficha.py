@@ -235,3 +235,18 @@ def test_un_puesto_o_una_fecha_que_no_se_entienden_dicen_que_poner(gente, m16):
     respuesta = importar(cliente_de(gente.admin), m16, excel(fila, columnas=COLUMNAS))
     mensaje = respuesta.data['errores'][0]['mensaje']
     assert '«Centro» no se reconoce' in mensaje and '«marzo» no se entiende' in mensaje
+
+
+@pytest.mark.parametrize('escrito', ['14/03/1910', '14/03/2110', '12/03/65'])
+def test_un_ano_imposible_no_entra(gente, m16, escrito):
+    respuesta = importar(
+        cliente_de(gente.admin), m16, excel((40123456, 'Gómez', 'Tomás', None, escrito), columnas=COLUMNAS)
+    )
+    assert 'revisá el año' in respuesta.data['errores'][0]['mensaje'].lower()
+
+
+def test_si_la_planilla_trae_otra_fecha_la_vista_previa_lo_avisa(gente, m16):
+    admin, fila = cliente_de(gente.admin), (40123456, 'Gómez', 'Tomás', None)
+    importar(admin, m16, excel((*fila, '14/03/2010'), columnas=COLUMNAS), True)
+    previa = importar(admin, m16, excel((*fila, '15/03/2010'), columnas=COLUMNAS)).data['filas'][0]
+    assert (previa['accion'], previa['nacimiento_cargado']) == ('sin_cambios', date(2010, 3, 14))

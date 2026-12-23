@@ -1,6 +1,6 @@
 // El link personal para elegir la contraseña, fuera de los componentes para testearlo sin DOM.
 //
-// El código va después del #: esa parte de la dirección no viaja al servidor ni a la vista
+// El código va después del #: esa parte de la dirección no viaja a nuestro servidor ni a la vista
 // previa que arma WhatsApp. Quien tiene el código entra como esa persona.
 
 const RUTA = '/ingresar'

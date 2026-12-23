@@ -11,11 +11,13 @@ from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.db import transaction
+from django.utils import timezone
 
 from . import planillas
 from .models import Integrante, Usuario
 from .planillas import error_de_fila, leer_fecha, normalizar
 from .puestos import PUESTOS, puestos_de
+from .reglas import nacimiento_posible
 
 COLUMNAS = ['DNI', 'Apellido', 'Nombre', 'Email', 'Función', 'Equipo', 'Puestos', 'Nacimiento']
 OBLIGATORIAS = {'dni': 'DNI', 'apellido': 'Apellido', 'nombre': 'Nombre'}
@@ -117,6 +119,8 @@ def validar_filas(filas, equipos, deporte='Rugby'):
         nacimiento = leer_fecha(nacimiento_escrito) if nacimiento_escrito else None
         if nacimiento_escrito and not nacimiento:
             problemas.append(f'el nacimiento «{nacimiento_escrito}» no se entiende (va como 14/03/2010)')
+        elif nacimiento and not nacimiento_posible(nacimiento, timezone.localdate()):
+            problemas.append(f'revisá el año de nacimiento: quedó {nacimiento.year}')
 
         if problemas:
             errores.append(error_de_fila(numero, problemas))
@@ -175,6 +179,12 @@ def planificar(division, personas):
             'equipo': despues[1],
             'puestos': despues[2],
             'nacimiento': nacimiento,
+            # La que ya tenía, si la planilla trae otra: se corrige en su perfil.
+            'nacimiento_cargado': (
+                usuario.nacimiento
+                if usuario and persona['nacimiento'] and usuario.nacimiento != persona['nacimiento']
+                else None
+            ),
             'accion': accion,
             # Para detectar un DNI mal tipeado que resulta ser de otra persona.
             'registrado_como': (usuario.get_full_name() or usuario.username) if usuario else None,

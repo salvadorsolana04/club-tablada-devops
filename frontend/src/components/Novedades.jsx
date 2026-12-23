@@ -51,7 +51,7 @@ export default function Novedades({ divisionId, esStaff, usuario }) {
     setBorrandoId(id)
     try {
       await api.delete(`/divisiones/mensajes/${id}/`)
-      actualizar()
+      setMensajes((otros) => otros.filter((m) => m.id !== id)) // sin tocar lo que esté escribiendo
     } catch {
       setErrorBorrado('No se pudo borrar el comunicado.')
     } finally {
@@ -84,7 +84,7 @@ export default function Novedades({ divisionId, esStaff, usuario }) {
       )}
 
       <h2 className={esStaff ? SECCION : `${SECCION} !mt-0`}>Lo que viene</h2>
-      <Actividades key={version} divisionId={divisionId} esStaff={esStaff} alCambiar={actualizar} />
+      <Actividades divisionId={divisionId} esStaff={esStaff} version={version} />
 
       <h2 className={SECCION}>Comunicados</h2>
       {errorBorrado && (

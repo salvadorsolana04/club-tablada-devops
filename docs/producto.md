@@ -12,11 +12,35 @@ Las decisiones que tomó el usuario están en `CLAUDE.md`.
 | 23/12/2026 | No se pide el motivo a quien no va | Puede ser un dato de salud de un menor |
 | 23/12/2026 | Un entrenamiento suspendido queda a la vista, tachado | Si desaparece, parece que nunca existió |
 | 23/12/2026 | Sin fecha de nacimiento cargada, a la persona se la trata como menor | Ante la duda, se muestra menos |
+| 23/12/2026 | El material de juego se agrupa por partido (primero el que viene) y lo que sirve siempre va en «Para todo el año» | El jugador busca «qué preparamos para el sábado», no una carpeta |
+| 23/12/2026 | Los videos son links de YouTube o Drive, y se ven adentro de la app | No hay dónde guardar archivos grandes sin contratar un servicio. El formulario avisa que quien tenga el link lo puede ver |
+| 23/12/2026 | Las simulaciones se arman en una pizarra propia, paso a paso | No depende de otra app y se ve en el celular |
+| 23/12/2026 | Un link personal deja de servir si se genera otro, o si la persona pasa a ser cuerpo técnico o admin | Un link mandado a quien no era se anula generando otro |
+| 23/12/2026 | A Sentry no viajan el cuerpo de los pedidos ni los clics, y en `/ingresar` está apagado | Llevaban DNI, códigos de ingreso y datos de salud de menores |
+| 23/12/2026 | El botón de WhatsApp manda el link personal por WhatsApp, así que Meta lo ve | Es como se lo iban a mandar igual. Sirve una vez y vence a los 7 días |
+| 23/12/2026 | Si la planilla del fixture trae un partido que ya estaba en otra fecha, avisa pero no lo mueve | Puede ser la revancha |
 
 ## Espera una respuesta del usuario o del club
 
 - Niveles y edades de hockey (antes de mergear la migración `0007_carga_hockey`).
 - Si la M13 tiene que ver los partidos del torneo prejuvenil, cargados en la M14.
 - Los DNI reales de los planteles.
+- Antes de desplegar, mirar en PROD qué texto tienen `deporte` y `division` en los usuarios y los
+  comunicados: la migración 0004 une «m15» con M15, pero no adivina un hockey que diga solo «Primera».
+- Si en Sentry ya quedaron guardados logins de PROD con el DNI, borrarlos.
 
 ## Ideas que siguen
+
+En este orden. Si algo de la lista se hace, pasa a la tabla de decisiones.
+
+1. **Hoy**: la pantalla de inicio. Una tarjeta con lo próximo (entrenamiento o partido) y el «Voy / No
+   voy», si está confirmado o suspendido, y abajo el próximo partido y las noticias.
+2. **Notificaciones al celular**: cuando se publica, cambia o suspende algo de la división.
+3. **Repetir la semana**: copiar los entrenamientos de la semana anterior, con vista previa.
+4. **Citación del partido**: el cuerpo técnico elige del plantel a los citados y pone hora y lugar; el
+   jugador ve «Estás citado» y confirma. Sin lista de los no citados.
+5. **Cómo llego**: mapa de la cancha y botón para compartir el partido.
+6. **En tu calendario**: suscribirse a los partidos y entrenamientos desde el calendario del celular.
+7. **El año del club**: un resumen de la temporada para imprimir.
+
+Descartado: premios o rachas de asistencia, porque exponen al que no puede ir.

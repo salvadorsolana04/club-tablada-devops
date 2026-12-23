@@ -16,7 +16,7 @@ from .models import (
     Usuario,
 )
 from .puestos import puestos_de
-from .reglas import puede_dar_link, ve_datos_privados, ve_fisico
+from .reglas import nacimiento_posible, puede_dar_link, ve_datos_privados, ve_fisico
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
@@ -197,8 +197,7 @@ class EditarFichaSerializer(serializers.ModelSerializer):
         fields = ('nacimiento', 'altura_cm', 'peso_kg', 'estado', 'estado_detalle', 'puestos_claves')
 
     def validate_nacimiento(self, nacimiento):
-        hoy = timezone.localdate()
-        if nacimiento and not hoy.year - 100 <= nacimiento.year <= hoy.year - 3:
+        if nacimiento and not nacimiento_posible(nacimiento, timezone.localdate()):
             raise serializers.ValidationError('Revisá el año de nacimiento.')
         return nacimiento
 

@@ -100,11 +100,20 @@ def planificar(division, partidos):
         (p.fecha, normalizar(p.rival), p.equipo.nombre if p.equipo else None): p
         for p in division.partidos.select_related('equipo')
     }
+    # Los que siguen por jugarse y no están en la planilla: si uno nuevo tiene el mismo rival,
+    # puede ser ese partido reprogramado. No se mueve solo, porque también puede ser la revancha.
+    en_planilla = {(p['fecha'], normalizar(p['rival']), p['equipo']) for p in partidos}
+    sueltos = {
+        (rival, equipo): p.fecha
+        for (fecha, rival, equipo), p in cargados.items()
+        if p.estado == Partido.Estado.PROGRAMADO and (fecha, rival, equipo) not in en_planilla
+    }
     plan = []
     for partido in partidos:
         actual = cargados.get((partido['fecha'], normalizar(partido['rival']), partido['equipo']))
         if not actual:
-            plan.append({**partido, 'id': None, 'accion': 'nuevo'})
+            otra_fecha = sueltos.get((normalizar(partido['rival']), partido['equipo']))
+            plan.append({**partido, 'id': None, 'accion': 'nuevo', 'otra_fecha': otra_fecha})
             continue
         queda = {
             'hora': partido['hora'] or actual.hora,

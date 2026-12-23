@@ -8,9 +8,10 @@ import PartidoCard from '../components/PartidoCard'
 import Solapas from '../components/Solapas'
 import { useAuth } from '../context/AuthContext'
 import {
-  aIso,
   agruparPorDia,
+  aIso,
   divisionesQueCarga,
+  fechaCorta,
   grupoDe,
   gruposDe,
   nombreDia,
@@ -26,14 +27,24 @@ const COLUMNAS_EXCEL = [
     titulo: 'Fecha',
     celda: (p) => (
       <span className="whitespace-nowrap tabular-nums">
-        {p.fecha.split('-').reverse().join('/')}
+        {fechaCorta(p.fecha)}
         {p.hora && ` ${p.hora.slice(0, 5)}`}
       </span>
     ),
   },
   {
     titulo: 'Rival',
-    celda: (p) => <span className="font-semibold text-slate-900">{p.rival}</span>,
+    celda: (p) => (
+      <>
+        <span className="font-semibold text-slate-900">{p.rival}</span>
+        {p.otra_fecha && (
+          <div className="text-[12px] font-medium text-amber-800">
+            Ya hay uno por jugarse el {fechaCorta(p.otra_fecha)}. Si es el mismo, cambiale la fecha a
+            ese en vez de cargarlo de nuevo.
+          </div>
+        )}
+      </>
+    ),
   },
   { titulo: 'Condición', celda: (p) => (p.es_local ? 'Local' : 'Visitante') },
   { titulo: 'Detalle', celda: (p) => [p.equipo, p.lugar, p.torneo].filter(Boolean).join(' · ') },

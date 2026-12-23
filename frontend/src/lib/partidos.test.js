@@ -5,6 +5,7 @@ import {
   agruparPorDia,
   divisionesQueCarga,
   equiposDe,
+  fechaCorta,
   formularioDe,
   grupoDe,
   gruposDe,
@@ -36,6 +37,10 @@ const partido = (cambios) => ({
 })
 
 describe('fechas', () => {
+  it('la corta va como se escribe acá', () => {
+    expect(fechaCorta('2027-03-14')).toBe('14/03/2027')
+  })
+
   it('ir y volver da el mismo día, sin correrse por el huso horario', () => {
     expect(aIso(aFecha('2027-01-01'))).toBe('2027-01-01')
   })

@@ -53,32 +53,47 @@ export function resumenPlan(plan) {
 const MINUTOS = /^(\d{1,3})\s*(?:['′’]|min(?:utos?)?\.?)?$/i
 const MINUTOS_AL_FINAL = /^(.+?)[\s:–-]+(\d{1,3})\s*(?:['′’]|min(?:utos?)?\.?)$/i
 const RELOJ = /^\d{1,2}[:.]\d{2}/ // «20:30» o «20:30 a 20:45»: la hora la calcula la app
-const TITULOS = /^(ejercicios?|actividad|bloque|tiempo|minutos|min|hora|horario|duraci[oó]n|detalle)$/i
+const TITULO = /^(ejercicios?|actividad|bloque)$/i
 
-// Convierte lo copiado de un Excel (o de un mensaje, un ejercicio por renglón) en filas del
-// plan. Las columnas pueden venir en cualquier orden: la de solo números son los minutos.
-export function filasPegadas(texto) {
-  return texto
+const esNumero = (celda) => MINUTOS.test(celda)
+const esTexto = (celda) => !esNumero(celda) && !RELOJ.test(celda)
+
+// Convierte lo copiado de un Excel (o de un mensaje, un ejercicio por renglón) en filas del plan.
+// El ejercicio es la primera celda con texto. En la cancha (conTiempos), los minutos son el primer
+// número que le sigue o, si no hay, el de adelante, salvo que adelante vengan numerados 1, 2, 3.
+// En el gimnasio no hay minutos: series, repeticiones y peso van todos al detalle.
+export function filasPegadas(texto, conTiempos) {
+  const renglones = texto
     .split(/\r?\n/)
     .map((renglon) => renglon.split('\t').map((celda) => celda.trim()).filter(Boolean))
-    .filter((celdas) => celdas.length > 0 && !celdas.every((celda) => TITULOS.test(celda)))
+    .filter((celdas) => celdas.some(esTexto) && !celdas.some((celda) => TITULO.test(celda)))
     .map((celdas) => {
-      const minutos = celdas.find((celda) => MINUTOS.test(celda))
-      const textos = celdas.filter((celda) => celda !== minutos && !RELOJ.test(celda))
-      const [ejercicio = '', ...detalle] = textos
-      const pegados = minutos ? null : ejercicio.match(MINUTOS_AL_FINAL) // «Scrum 15'»
-      return {
-        ejercicio: pegados ? pegados[1] : ejercicio,
-        minutos: pegados ? pegados[2] : (minutos?.match(MINUTOS)[1] ?? ''),
-        detalle: detalle.join(' · '),
-      }
+      const i = celdas.findIndex(esTexto)
+      return { antes: celdas.slice(0, i), ejercicio: celdas[i], despues: celdas.slice(i + 1) }
     })
-    .filter((fila) => fila.ejercicio)
+  if (!conTiempos) {
+    return renglones.map(({ ejercicio, despues }) => ({
+      ejercicio, minutos: '', detalle: despues.join(' · '),
+    }))
+  }
+
+  const numerados = renglones.every(({ antes }, i) => antes[0] === String(i + 1))
+  return renglones.map(({ antes, ejercicio, despues }) => {
+    const pegados = ejercicio.match(MINUTOS_AL_FINAL) // «Scrum 15'»
+    if (pegados) return { ejercicio: pegados[1], minutos: pegados[2], detalle: despues.join(' · ') }
+    const donde = despues.findIndex(esNumero)
+    const adelante = numerados ? undefined : antes.find(esNumero)
+    return {
+      ejercicio,
+      minutos: (despues[donde] ?? adelante)?.match(MINUTOS)[1] ?? '',
+      detalle: despues.filter((celda, i) => i !== donde && !RELOJ.test(celda)).join(' · '),
+    }
+  })
 }
 
 // Pone lo pegado en lugar de la fila donde se pegó, sin tocar las demás.
-export function pegarEn(plan, indice, texto) {
-  return [...plan.slice(0, indice), ...filasPegadas(texto), ...plan.slice(indice + 1)]
+export function pegarEn(plan, indice, texto, conTiempos) {
+  return [...plan.slice(0, indice), ...filasPegadas(texto, conTiempos), ...plan.slice(indice + 1)]
 }
 
 export function subirFila(plan, indice) {

@@ -63,6 +63,11 @@ def validar_respuesta(es_jugador, actividad, hoy):
         raise ValidationError({'detail': 'Ya pasó: no se puede cambiar la respuesta.'})
 
 
+def nacimiento_posible(nacimiento, hoy):
+    """Un año mal tipeado (1910 por 2010) haría pasar a un chico por mayor de edad."""
+    return hoy.year - 100 <= nacimiento.year <= hoy.year - 3
+
+
 def ve_datos_privados(es_admin, a_cargo, es_propia, persona_es_staff):
     """¿Ve el DNI, el nacimiento y el detalle de la lesión, además de lo que ven todos?
 

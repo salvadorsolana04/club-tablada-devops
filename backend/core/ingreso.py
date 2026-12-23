@@ -1,17 +1,19 @@
 """El link personal para elegir la contraseña: la primera vez, o si alguien se la olvidó.
 
 El código es «id.token», con el generador de Django para recuperar contraseñas. No se guarda en
-la base: es una firma hecha con la SECRET_KEY sobre la contraseña actual y la hora. Por eso
-sirve una sola vez (al elegir una contraseña, la firma deja de coincidir) y vence solo, a los
-PASSWORD_RESET_TIMEOUT segundos.
+la base: es una firma hecha con la SECRET_KEY sobre la hora, la contraseña actual, cuántos links
+se le generaron y qué permisos tiene la persona. Si algo de eso cambia, deja de servir: al elegir
+la contraseña, al generar otro link, o si pasa a ser del cuerpo técnico o admin. Y vence solo, a
+los PASSWORD_RESET_TIMEOUT segundos.
 """
 
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import F
 from rest_framework.exceptions import ValidationError
 
-from .models import Usuario
+from .models import Integrante, Usuario
 
 
 def persona_es_admin(usuario):
@@ -19,8 +21,25 @@ def persona_es_admin(usuario):
     return usuario.rol == Usuario.Rol.ADMIN or usuario.is_staff or usuario.is_superuser
 
 
+class GeneradorDeLink(PasswordResetTokenGenerator):
+    key_salt = 'core.ingreso.GeneradorDeLink'
+
+    def _make_hash_value(self, usuario, timestamp):
+        es_staff = usuario.integraciones.filter(funcion__in=Integrante.STAFF).exists()
+        return (
+            super()._make_hash_value(usuario, timestamp)
+            + f'{usuario.links_generados}{persona_es_admin(usuario)}{es_staff}'
+        )
+
+
+generador = GeneradorDeLink()
+
+
 def crear_codigo(usuario):
-    return f'{usuario.pk}.{default_token_generator.make_token(usuario)}'
+    """Un código nuevo. El anterior, si había, queda anulado."""
+    Usuario.objects.filter(pk=usuario.pk).update(links_generados=F('links_generados') + 1)
+    usuario.refresh_from_db(fields=['links_generados'])
+    return f'{usuario.pk}.{generador.make_token(usuario)}'
 
 
 def usuario_del_codigo(codigo):
@@ -30,7 +49,7 @@ def usuario_del_codigo(codigo):
     usuario = None
     if pk.isascii() and pk.isdigit() and len(pk) < 19:  # 19 cifras ya no entran en la base
         usuario = Usuario.objects.filter(pk=pk, is_active=True).first()
-    if usuario is None or not default_token_generator.check_token(usuario, token):
+    if usuario is None or not generador.check_token(usuario, token):
         raise ValidationError({'detail': 'Este link ya se usó o venció. Pedí uno nuevo.'})
     return usuario
 

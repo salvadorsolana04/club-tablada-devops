@@ -5,10 +5,11 @@ from datetime import datetime, timedelta
 import pytest
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.urls import reverse
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.test import APIClient
 
 from . import ingreso
+from .ingreso import crear_codigo, usuario_del_codigo
 from .models import Division, Integrante, MensajeDivision, Usuario
 from .reglas import puede_dar_link, validar_ver_division
 
@@ -223,3 +224,21 @@ def test_un_comunicado_muestra_el_nombre_de_quien_lo_mando_y_no_su_dni(entrenado
     )
     respuesta = cliente_de(jugador.usuario).get(reverse('mensajes_division'))
     assert respuesta.data[0]['emisor'] == {'id': entrenador.usuario.id, 'nombre': 'Ana Ruiz'}
+
+
+def test_un_link_nuevo_anula_el_anterior(jugador):
+    viejo, nuevo = crear_codigo(jugador.usuario), crear_codigo(jugador.usuario)
+    with pytest.raises(ValidationError):
+        usuario_del_codigo(viejo)
+    assert usuario_del_codigo(nuevo) == jugador.usuario
+
+
+@pytest.mark.parametrize('como', ['admin', 'cuerpo técnico'])
+def test_un_link_no_sirve_si_la_persona_despues_sube_de_permisos(jugador, como):
+    codigo = crear_codigo(jugador.usuario)
+    if como == 'admin':
+        Usuario.objects.filter(pk=jugador.usuario_id).update(rol='admin')
+    else:
+        Integrante.objects.filter(pk=jugador.pk).update(funcion='entrenador')
+    with pytest.raises(ValidationError):
+        usuario_del_codigo(codigo)

@@ -44,6 +44,11 @@ export function nombreSemana({ desde, hasta }) {
   return `${a.getDate()}${mesDeA} al ${b.getDate()} de ${MESES[b.getMonth()]}`
 }
 
+// «2027-03-14» → «14/03/2027»
+export function fechaCorta(iso) {
+  return iso.split('-').reverse().join('/')
+}
+
 // «Sábado 14 de marzo», con el año solo si no es el de hoy
 export function nombreDia(iso, hoy) {
   const f = aFecha(iso)

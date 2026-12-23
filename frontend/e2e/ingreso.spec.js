@@ -28,6 +28,9 @@ test('el jugador elige su contraseña con el link que le generó el entrenador, 
 
   const telefono = await browser.newContext()
   const jugador = await telefono.newPage()
+  // Con una sesión vencida en el navegador, como quien ya entró alguna vez y se olvidó la clave.
+  await jugador.goto('/login')
+  await jugador.evaluate(() => localStorage.setItem('access_token', 'vencido'))
   await jugador.goto(link)
   await expect(jugador.getByRole('heading', { name: /^Hola/ })).toBeVisible()
   expect(jugador.url(), 'el código no queda en la dirección').not.toContain('#')

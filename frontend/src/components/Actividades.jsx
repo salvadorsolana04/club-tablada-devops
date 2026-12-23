@@ -9,27 +9,32 @@ const PRIMERAS = 3 // con el mes entero cargado, los comunicados quedarían muy 
 const BOTON =
   'w-full rounded-xl border border-slate-300 bg-white py-2.5 text-[13px] font-bold text-slate-700 transition hover:border-sky-500'
 
-// Los entrenamientos y eventos que vienen. Quien lo usa le cambia la key para volver a pedirlos.
-export default function Actividades({ divisionId, esStaff, alCambiar }) {
+// Los entrenamientos y eventos que vienen. Al cambiar version se piden de nuevo, sin cerrar lo que
+// se esté editando.
+export default function Actividades({ divisionId, esStaff, version }) {
   const [proximas, setProximas] = useState(null)
   const [anteriores, setAnteriores] = useState(null)
+  const [verAnteriores, setVerAnteriores] = useState(false)
+  const [cambios, setCambios] = useState(0)
   const [todas, setTodas] = useState(false)
   const [editando, setEditando] = useState(null)
   const [error, setError] = useState('')
   const hoy = aIso(new Date())
 
-  const pedir = (filtro) =>
-    api
-      .get('/actividades/', { params: { division: divisionId, ...filtro } })
-      .then(({ data }) => data)
-      .catch((err) => setError(motivoDelError(err, 'No se pudieron cargar los entrenamientos.')))
-
   useEffect(() => {
-    api
-      .get('/actividades/', { params: { division: divisionId } })
-      .then(({ data }) => setProximas(data))
-      .catch((err) => setError(motivoDelError(err, 'No se pudieron cargar los entrenamientos.')))
-  }, [divisionId])
+    const pedir = (filtro, guardar) =>
+      api
+        .get('/actividades/', { params: { division: divisionId, ...filtro } })
+        .then(({ data }) => guardar(data))
+        .catch((err) => setError(motivoDelError(err, 'No se pudieron cargar los entrenamientos.')))
+    pedir({}, setProximas)
+    if (verAnteriores) pedir({ anteriores: true }, setAnteriores)
+  }, [divisionId, version, cambios, verAnteriores])
+
+  const editado = () => {
+    setEditando(null)
+    setCambios((n) => n + 1)
+  }
 
   const mostrar = (actividad, abierta) =>
     editando === actividad.id ? (
@@ -37,7 +42,7 @@ export default function Actividades({ divisionId, esStaff, alCambiar }) {
         <FormActividad
           actividad={actividad}
           divisionId={divisionId}
-          alTerminar={alCambiar}
+          alTerminar={editado}
           alCancelar={() => setEditando(null)}
         />
       </div>
@@ -73,7 +78,7 @@ export default function Actividades({ divisionId, esStaff, alCambiar }) {
           Ver {proximas.length - visibles.length} más
         </button>
       )}
-      {anteriores ? (
+      {verAnteriores && anteriores ? (
         <>
           <h3 className="mt-3 text-[13px] font-bold text-slate-600">Los que ya pasaron</h3>
           {anteriores.length === 0 && <p className="text-[13.5px] text-slate-600">Todavía no hay.</p>}
@@ -82,7 +87,7 @@ export default function Actividades({ divisionId, esStaff, alCambiar }) {
       ) : (
         <button
           type="button"
-          onClick={async () => setAnteriores((await pedir({ anteriores: true })) ?? null)}
+          onClick={() => setVerAnteriores(true)}
           className="self-start py-1 text-[13px] font-semibold text-sky-700 hover:underline"
         >
           Ver los que ya pasaron

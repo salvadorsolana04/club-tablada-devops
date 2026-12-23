@@ -76,7 +76,7 @@ test('un título de más de 200 caracteres: el usuario ve el error y no se crea 
   await page.getByRole('button', { name: 'Enviar', exact: true }).click()
   expect((await respuesta).status()).toBe(400) // lo rechazó la api de verdad, no el navegador
 
-  await expect(page.getByRole('alert')).toHaveText('No se pudo enviar el comunicado.') // el usuario lo ve
+  await expect(page.getByRole('alert')).toContainText('200 caracteres') // el usuario ve qué corregir
 
   const auth = await tokenDe(request, ENTRENADOR, PASS_ENTRENADOR)
   const lista = await (await request.get(MENSAJES, { headers: auth })).json()

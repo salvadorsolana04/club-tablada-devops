@@ -128,6 +128,16 @@ def test_volver_a_subirlo_no_duplica_ni_pisa_resultados_ni_borra_con_celdas_vaci
     assert m15.partidos.count() == 2
 
 
+def test_avisa_si_un_partido_nuevo_parece_uno_ya_cargado_en_otra_fecha(entrenador, m15):
+    subir(entrenador, m15, excel(TALA), True)
+    movido = (date(2099, 3, 21), None, 'tala', 'Local')
+    fila = subir(entrenador, m15, excel(movido)).data['filas'][0]
+    assert (fila['accion'], fila['otra_fecha']) == ('nuevo', date(2099, 3, 14))
+    # Con los dos en la planilla son ida y vuelta: no hay nada que avisar.
+    ida_y_vuelta = subir(entrenador, m15, excel(TALA, movido)).data['filas']
+    assert not any(f.get('otra_fecha') for f in ida_y_vuelta)
+
+
 def test_con_un_error_no_se_guarda_ninguno(entrenador, m15):
     respuesta = subir(entrenador, m15, excel(TALA, ('?', None, 'Jockey', 'Local')), True)
     assert respuesta.status_code == 400

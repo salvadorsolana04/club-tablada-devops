@@ -67,15 +67,24 @@ describe('pegar desde el Excel', () => {
     ['con título, hora y minutos adelante', 'Hora\tTiempo\tEjercicio\r\n20:30\t10 min\tRuck\r\n', [fila('Ruck', '10')]],
     ['un renglón por ejercicio', "Entrada en calor 10'\nScrum - 15 min\n\nLine", [fila('Entrada en calor', '10'), fila('Scrum', '15'), fila('Line')]],
     ['un número que no son minutos', 'Juego 7 contra 7', [fila('Juego 7 contra 7')]],
-    ['gimnasio', 'Sentadilla\t4x6\t80%', [fila('Sentadilla', '', '4x6 · 80%')]],
     ['un renglón sin ejercicio', '20:30\t10', []],
-  ])('%s', (_caso, texto, esperado) => {
-    expect(filasPegadas(texto)).toEqual(esperado)
+    ['con número de orden', "N°\tEjercicio\tMin\n1\tCalor\t10\n2\tScrum\t15'", [fila('Calor', '10'), fila('Scrum', '15')]],
+    ['numerados y sin minutos', '1\tCalor\n2\tScrum', [fila('Calor'), fila('Scrum')]],
+    ['minutos adelante', '10\tCalor\n15\tScrum', [fila('Calor', '10'), fila('Scrum', '15')]],
+    ['un número repetido en el detalle', 'Ruck\t5\t5', [fila('Ruck', '5', '5')]],
+  ])('cancha: %s', (_caso, texto, esperado) => {
+    expect(filasPegadas(texto, true)).toEqual(esperado)
+  })
+
+  it('gimnasio: series, repeticiones y peso van al detalle, nunca a los minutos', () => {
+    expect(filasPegadas('Ejercicio\tSeries\tReps\nSentadilla\t4\t4\t80%\nPress 10 min', false)).toEqual([
+      fila('Sentadilla', '', '4 · 4 · 80%'), fila('Press 10 min'),
+    ])
   })
 
   it('reemplaza la fila donde se pegó y deja las otras', () => {
     const plan = [fila('A'), fila(''), fila('Z')]
-    expect(pegarEn(plan, 1, 'B\t5\nC\t6').map((f) => f.ejercicio)).toEqual(['A', 'B', 'C', 'Z'])
+    expect(pegarEn(plan, 1, 'B\t5\nC\t6', true).map((f) => f.ejercicio)).toEqual(['A', 'B', 'C', 'Z'])
   })
 
   it('subirFila cambia el orden sin tocar el plan original', () => {

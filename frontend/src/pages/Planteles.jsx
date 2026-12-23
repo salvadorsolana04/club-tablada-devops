@@ -4,6 +4,7 @@ import CargaExcel from '../components/CargaExcel'
 import ElegirDivision from '../components/ElegirDivision'
 import Plantel from '../components/Plantel'
 import { useAuth } from '../context/AuthContext'
+import { fechaCorta } from '../lib/partidos'
 import { nombreDistinto } from '../lib/planillas'
 
 const COLUMNAS = [
@@ -26,6 +27,19 @@ const COLUMNAS = [
   {
     titulo: 'Función',
     celda: (p) => [p.funcion_nombre, p.equipo, p.puestos.join(', ')].filter(Boolean).join(' · '),
+  },
+  {
+    titulo: 'Nacimiento',
+    celda: (p) => (
+      <>
+        {p.nacimiento && <span className="tabular-nums">{fechaCorta(p.nacimiento)}</span>}
+        {p.nacimiento_cargado && (
+          <div className="text-[12px] font-medium text-amber-800">
+            Ya tiene cargada otra: {fechaCorta(p.nacimiento_cargado)}. Se corrige en su perfil.
+          </div>
+        )}
+      </>
+    ),
   },
 ]
 

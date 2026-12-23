@@ -2,6 +2,7 @@ import { ImagePlus, Send, X } from 'lucide-react'
 import { useState } from 'react'
 import api from '../api/axios'
 import { enviarComunicado } from '../lib/comunicados'
+import { motivoDelError } from '../lib/planillas'
 import { BOTON_CANCELAR } from './estilos'
 
 export default function FormComunicado({ divisionId, alTerminar, alCancelar }) {
@@ -30,8 +31,8 @@ export default function FormComunicado({ divisionId, alTerminar, alCancelar }) {
     try {
       await enviarComunicado({ titulo, mensaje, foto, divisionId }, api)
       alTerminar()
-    } catch {
-      setError('No se pudo enviar el comunicado.')
+    } catch (err) {
+      setError(motivoDelError(err, 'No se pudo enviar el comunicado.'))
       setEnviando(false)
     }
   }

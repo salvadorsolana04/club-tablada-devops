@@ -36,6 +36,8 @@ class Usuario(AbstractUser):
     )
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.DISPONIBLE)
     estado_detalle = models.CharField(max_length=200, blank=True)
+    # Va en la firma del link personal (ingreso.py): al generar otro, el anterior no sirve más.
+    links_generados = models.PositiveIntegerField(default=0, editable=False)
 
     @property
     def edad(self):

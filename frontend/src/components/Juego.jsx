@@ -31,9 +31,8 @@ export default function Juego({ division, esStaff }) {
       .catch((err) => setError(motivoDelError(err, 'No se pudo cargar el material de juego.')))
   }, [division.id, version])
 
-  const terminar = () => {
-    setCreando(null)
-    setEditando(null)
+  const terminar = (cerrar) => () => {
+    cerrar(null) // solo el formulario que se guardó: puede haber otro abierto
     setVersion((n) => n + 1)
   }
 
@@ -44,7 +43,7 @@ export default function Juego({ division, esStaff }) {
       )}
       {creando && (
         <div className={CAJA}>
-          <FormMaterial tipo={creando} division={division} alTerminar={terminar} alCancelar={() => setCreando(null)} />
+          <FormMaterial tipo={creando} division={division} alTerminar={terminar(setCreando)} alCancelar={() => setCreando(null)} />
         </div>
       )}
       {error && (
@@ -67,7 +66,7 @@ export default function Juego({ division, esStaff }) {
             {grupo.materiales.map((m) =>
               editando === m.id ? (
                 <div key={m.id} className={CAJA}>
-                  <FormMaterial material={m} division={division} alTerminar={terminar} alCancelar={() => setEditando(null)} />
+                  <FormMaterial material={m} division={division} alTerminar={terminar(setEditando)} alCancelar={() => setEditando(null)} />
                 </div>
               ) : (
                 <MaterialCard
